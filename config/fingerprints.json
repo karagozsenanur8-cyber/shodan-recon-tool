@@ -1,0 +1,44 @@
+{
+  "fingerprints": [
+    {
+      "id": "hikvision_port_80",
+      "name": "Hikvision Camera Port 80",
+      "vendor": "Hikvision",
+      "device_type": "IP Camera",
+      "port": 80,
+      "protocol": "http",
+      "match_patterns": [
+        {
+          "type": "server_header",
+          "pattern": "Hikvision-WebServer",
+          "confidence": "high"
+        }
+      ],
+      "default_credentials": {
+        "username": "admin",
+        "passwords": ["12345", "admin"]
+      },
+      "known_cves": ["CVE-2025-34067"]
+    },
+    {
+      "id": "dahua_port_554",
+      "name": "Dahua Camera Port 554 RTSP",
+      "vendor": "Dahua",
+      "device_type": "IP Camera",
+      "port": 554,
+      "protocol": "rtsp",
+      "match_patterns": [
+        {
+          "type": "auth_realm",
+          "pattern": "DahuaRtsp",
+          "confidence": "high"
+        }
+      ],
+      "default_credentials": {
+        "username": "admin",
+        "passwords": ["admin", "888888"]
+      },
+      "known_cves": ["CVE-2025-31700", "CVE-2025-31701"]
+    }
+  ]
+}
