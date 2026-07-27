@@ -1,6 +1,6 @@
 import unittest
 
-from src.banner_parser import load_fingerprints, identify_device
+from src.banner_parser import identify_device, load_fingerprints
 
 
 class BannerParserTests(unittest.TestCase):
@@ -70,6 +70,38 @@ class BannerParserTests(unittest.TestCase):
 
         self.assertFalse(result["matched"])
 
+    def test_hikvision_is_identified_from_raw_shodan_data(self):
+        banner = {
+            "port": 80,
+            "transport": "tcp",
+            "_shodan": {
+            "module": "http"
+},
+            "data": (
+                "HTTP/1.1 200 OK\r\n"
+                "Server: Hikvision-WebServer\r\n"
+                "Content-Type: text/html\r\n"
+            )
+        }
 
+        result = identify_device(
+            banner,
+            self.fingerprints
+        )
+
+        self.assertTrue(result["matched"])
+        self.assertEqual(result["vendor"], "Hikvision")
+
+    def test_incomplete_banner_is_rejected_without_error(self):
+        banner = {
+            "port": 80
+        }
+
+        result = identify_device(
+            banner,
+            self.fingerprints
+        )
+
+        self.assertFalse(result["matched"])
 if __name__ == "__main__":
     unittest.main()

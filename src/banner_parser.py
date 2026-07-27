@@ -4,8 +4,8 @@ from pathlib import Path
 
 def load_fingerprints(file_path):
     """
-    fingerprints.json dosyasını okur
-    ve fingerprint listesini döndürür.
+    Fingerprint JSON dosyasını yükler ve
+    fingerprint listesini döndürür.
     """
 
     path = Path(file_path)
@@ -30,18 +30,50 @@ def load_fingerprints(file_path):
 
     return data["fingerprints"]
 
+
+def get_application_protocol(banner):
+    """
+    Banner içindeki uygulama protokolünü bulur.
+
+    Önce basit test verilerindeki 'protocol' alanına,
+    sonra Shodan'ın '_shodan.module' alanına bakar.
+    """
+
+    protocol = banner.get("protocol")
+
+    if protocol:
+        return str(protocol).lower()
+
+    shodan_metadata = banner.get("_shodan", {})
+
+    if isinstance(shodan_metadata, dict):
+        module = shodan_metadata.get("module")
+
+        if module:
+            return str(module).lower()
+
+    return ""
+
+
 def identify_device(banner, fingerprints):
     """
-    Bir banner bilgisini fingerprint kurallarıyla karşılaştırır.
+    Banner verisini fingerprint kurallarıyla karşılaştırır.
     Eşleşen cihazın bilgilerini döndürür.
     """
 
+    banner_protocol = get_application_protocol(banner)
+
     for fingerprint in fingerprints:
-        port_matches = banner.get("port") == fingerprint.get("port")
+        port_matches = (
+            banner.get("port") == fingerprint.get("port")
+        )
+
+        fingerprint_protocol = str(
+            fingerprint.get("protocol", "")
+        ).lower()
 
         protocol_matches = (
-            banner.get("protocol", "").lower()
-            == fingerprint.get("protocol", "").lower()
+            banner_protocol == fingerprint_protocol
         )
 
         if not port_matches or not protocol_matches:
@@ -49,11 +81,19 @@ def identify_device(banner, fingerprints):
 
         for match_rule in fingerprint.get("match_patterns", []):
             rule_type = match_rule.get("type")
-            expected_pattern = match_rule.get("pattern", "")
+            expected_pattern = str(
+                match_rule.get("pattern", "")
+            )
 
-            banner_value = banner.get(rule_type, "")
+            structured_value = banner.get(rule_type, "")
+            raw_data = banner.get("data", "")
 
-            if expected_pattern.lower() in banner_value.lower():
+            searchable_text = (
+                f"{structured_value or ''}\n"
+                f"{raw_data or ''}"
+            )
+
+            if expected_pattern.lower() in searchable_text.lower():
                 return {
                     "matched": True,
                     "fingerprint_id": fingerprint.get("id"),
@@ -65,4 +105,3 @@ def identify_device(banner, fingerprints):
     return {
         "matched": False
     }
-
