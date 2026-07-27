@@ -1,59 +1,52 @@
 {
   "cves": [
     {
-      "id": "CVE-2025-34067",
-      "vendor": "Hikvision",
-      "severity": "CRITICAL",
-      "cvss": 10.0,
-      "description": "Remote Code Execution in HikCentral Professional",
-      "affected_versions": ["2.3.0", "3.0.x", "4.0.x"],
-      "affected_models": ["DS-2CD2123G0", "DS-2CD2143G0"],
-      "recommendation": "Upgrade firmware immediately",
-      "published_date": "2025-01-15"
-    },
-    {
-      "id": "CVE-2023-33806",
-      "vendor": "Hikvision",
-      "severity": "HIGH",
-      "cvss": 9.8,
-      "description": "Insecure default configuration and weak authentication",
-      "affected_versions": ["2.3.0"],
-      "affected_models": ["Interactive Tablet"],
-      "recommendation": "Apply security patches",
-      "published_date": "2023-06-10"
-    },
-    {
       "id": "CVE-2025-31700",
       "vendor": "Dahua",
-      "severity": "CRITICAL",
-      "cvss": 8.1,
-      "description": "Stack buffer overflow in ONVIF handler",
-      "affected_builds_before": "2025-04-16",
-      "affected_models": ["IPC-1XXX", "IPC-2XXX", "Hero C1"],
-      "recommendation": "Update firmware after April 16, 2025",
-      "published_date": "2025-04-14"
+      "product_family": "Embedded surveillance products",
+      "severity": "HIGH",
+      "cvss_score": 8.1,
+      "cvss_version": "3.1",
+      "description": "A buffer overflow vulnerability that may cause denial of service or potentially remote code execution.",
+      "affected_series": [
+        "IPC-1XXX",
+        "IPC-2XXX",
+        "IPC-WX",
+        "IPC-ECXX",
+        "SD3A",
+        "SD2A",
+        "SD3D",
+        "SDT2A",
+        "SD2C"
+      ],
+      "affected_build_max": "250416",
+      "recommendation": "Install the latest firmware provided by Dahua.",
+      "published_date": "2025-07-23",
+      "source_url": "https://www.dahuasecurity.com/aboutUs/trustedCenter/details/775"
     },
     {
       "id": "CVE-2025-31701",
       "vendor": "Dahua",
-      "severity": "CRITICAL",
-      "cvss": 8.1,
-      "description": "Buffer overflow in RPC upload endpoint",
-      "affected_builds_before": "2025-04-16",
-      "affected_models": ["IPC-1XXX", "IPC-2XXX"],
-      "recommendation": "Update firmware after April 16, 2025",
-      "published_date": "2025-04-14"
-    },
-    {
-      "id": "CVE-2024-47487",
-      "vendor": "Hikvision",
+      "product_family": "Embedded surveillance products",
       "severity": "HIGH",
-      "cvss": 7.5,
-      "description": "SQL Injection vulnerability",
-      "affected_versions": ["All versions"],
-      "affected_models": ["HikCentral Professional"],
-      "recommendation": "Apply latest patches",
-      "published_date": "2024-11-20"
+      "cvss_score": 8.1,
+      "cvss_version": "3.1",
+      "description": "A buffer overflow vulnerability that may cause denial of service or potentially remote code execution.",
+      "affected_series": [
+        "IPC-1XXX",
+        "IPC-2XXX",
+        "IPC-WX",
+        "IPC-ECXX",
+        "SD3A",
+        "SD2A",
+        "SD3D",
+        "SDT2A",
+        "SD2C"
+      ],
+      "affected_build_max": "250416",
+      "recommendation": "Install the latest firmware provided by Dahua.",
+      "published_date": "2025-07-23",
+      "source_url": "https://www.dahuasecurity.com/aboutUs/trustedCenter/details/775"
     }
   ]
 }
