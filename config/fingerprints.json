@@ -13,12 +13,7 @@
           "pattern": "Hikvision-WebServer",
           "confidence": "high"
         }
-      ],
-      "default_credentials": {
-        "username": "admin",
-        "passwords": ["12345", "admin"]
-      },
-      "known_cves": ["CVE-2025-34067"]
+      ]
     },
     {
       "id": "dahua_port_554",
@@ -33,12 +28,7 @@
           "pattern": "DahuaRtsp",
           "confidence": "high"
         }
-      ],
-      "default_credentials": {
-        "username": "admin",
-        "passwords": ["admin", "888888"]
-      },
-      "known_cves": ["CVE-2025-31700", "CVE-2025-31701"]
+      ]
     }
   ]
 }
