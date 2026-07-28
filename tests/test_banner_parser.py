@@ -1,6 +1,10 @@
 import unittest
 
-from src.banner_parser import identify_device, load_fingerprints
+from src.banner_parser import (
+    get_application_protocol,
+    identify_device,
+    load_fingerprints
+)
 
 
 class BannerParserTests(unittest.TestCase):
@@ -24,8 +28,14 @@ class BannerParserTests(unittest.TestCase):
         )
 
         self.assertTrue(result["matched"])
-        self.assertEqual(result["vendor"], "Hikvision")
-        self.assertEqual(result["device_type"], "IP Camera")
+        self.assertEqual(
+            result["vendor"],
+            "Hikvision"
+        )
+        self.assertEqual(
+            result["device_type"],
+            "IP Camera"
+        )
 
     def test_dahua_is_identified(self):
         banner = {
@@ -40,7 +50,10 @@ class BannerParserTests(unittest.TestCase):
         )
 
         self.assertTrue(result["matched"])
-        self.assertEqual(result["vendor"], "Dahua")
+        self.assertEqual(
+            result["vendor"],
+            "Dahua"
+        )
 
     def test_unknown_device_is_rejected(self):
         banner = {
@@ -75,8 +88,8 @@ class BannerParserTests(unittest.TestCase):
             "port": 80,
             "transport": "tcp",
             "_shodan": {
-            "module": "http"
-},
+                "module": "http"
+            },
             "data": (
                 "HTTP/1.1 200 OK\r\n"
                 "Server: Hikvision-WebServer\r\n"
@@ -90,7 +103,10 @@ class BannerParserTests(unittest.TestCase):
         )
 
         self.assertTrue(result["matched"])
-        self.assertEqual(result["vendor"], "Hikvision")
+        self.assertEqual(
+            result["vendor"],
+            "Hikvision"
+        )
 
     def test_incomplete_banner_is_rejected_without_error(self):
         banner = {
@@ -103,5 +119,23 @@ class BannerParserTests(unittest.TestCase):
         )
 
         self.assertFalse(result["matched"])
+
+    def test_rtsp_tcp_module_is_normalized(self):
+        banner = {
+            "_shodan": {
+                "module": "rtsp-tcp"
+            }
+        }
+
+        protocol = get_application_protocol(
+            banner
+        )
+
+        self.assertEqual(
+            protocol,
+            "rtsp"
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

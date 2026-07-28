@@ -33,26 +33,39 @@ def load_fingerprints(file_path):
 
 def get_application_protocol(banner):
     """
-    Banner içindeki uygulama protokolünü bulur.
-
-    Önce basit test verilerindeki 'protocol' alanına,
-    sonra Shodan'ın '_shodan.module' alanına bakar.
+    Banner içindeki uygulama protokolünü bulur
+    ve Shodan modül adını temel protokole dönüştürür.
     """
 
     protocol = banner.get("protocol")
 
     if protocol:
-        return str(protocol).lower()
+        return str(protocol).strip().lower()
 
-    shodan_metadata = banner.get("_shodan", {})
+    shodan_metadata = banner.get(
+        "_shodan",
+        {}
+    )
 
-    if isinstance(shodan_metadata, dict):
-        module = shodan_metadata.get("module")
+    if not isinstance(shodan_metadata, dict):
+        return ""
 
-        if module:
-            return str(module).lower()
+    module = shodan_metadata.get("module")
 
-    return ""
+    if not module:
+        return ""
+
+    normalized_module = str(
+        module
+    ).strip().lower()
+
+    if normalized_module.startswith("rtsp"):
+        return "rtsp"
+
+    if normalized_module.startswith("http"):
+        return "http"
+
+    return normalized_module
 
 
 def identify_device(banner, fingerprints):
