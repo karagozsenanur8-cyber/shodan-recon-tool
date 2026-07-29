@@ -8,9 +8,16 @@ from src.banner_parser import (
     identify_device,
     load_fingerprints
 )
+from src.cve_checker import load_cves
+from src.reporter import (
+    build_report_rows,
+    write_csv_report
+)
 
 
-SHODAN_API_INFO_URL = "https://api.shodan.io/api-info"
+SHODAN_API_INFO_URL = (
+    "https://api.shodan.io/api-info"
+)
 
 SHODAN_HOST_COUNT_URL = (
     "https://api.shodan.io/shodan/host/count"
@@ -283,19 +290,24 @@ def analyze_matches(matches, fingerprints):
         "module_counts": module_counts,
         "vendor_counts": vendor_counts
     }
+
+
 if __name__ == "__main__":
     key = load_api_key()
     api_info = get_api_info(key)
 
     print("Shodan bağlantısı başarılı.")
+
     print(
         "Plan:",
         api_info.get("plan", "bilinmiyor")
     )
+
     print(
         "Query kredisi:",
         api_info.get("query_credits", "bilinmiyor")
     )
+
     print(
         "Scan kredisi:",
         api_info.get("scan_credits", "bilinmiyor")
@@ -327,17 +339,33 @@ if __name__ == "__main__":
     )
 
     matches = search_result["matches"]
+
     fingerprints = load_fingerprints(
         "config/fingerprints.json"
+    )
+
+    cves = load_cves(
+        "config/cve_database.json"
     )
 
     summary = analyze_matches(
         matches,
         fingerprints
     )
-    
 
-    
+    report_rows = build_report_rows(
+        matches=matches,
+        fingerprints=fingerprints,
+        cves=cves,
+        query=search_query,
+        shodan_total=search_result["total"]
+    )
+
+    report_path = write_csv_report(
+        rows=report_rows,
+        output_directory="output"
+    )
+
     print(
         "Shodan toplam eşleşme:",
         search_result["total"]
@@ -347,11 +375,12 @@ if __name__ == "__main__":
         "Bu istekte gelen kayıt sayısı:",
         len(matches)
     )
+
     print("\nİlk 100 kaydın anonim özeti:")
 
     print(
         "Product bilgisi bulunan:",
-                summary["product_known_count"]
+        summary["product_known_count"]
     )
 
     print(
@@ -363,6 +392,7 @@ if __name__ == "__main__":
         "Ham data içinde 'Dahua' geçen:",
         summary["dahua_in_data_count"]
     )
+
     print(
         "Ham data içinde 'DahuaRtsp' geçen:",
         summary["dahua_rtsp_in_data_count"]
@@ -383,7 +413,9 @@ if __name__ == "__main__":
                 f"- {vendor}: {count}"
             )
     else:
-        print("- Hiçbir kayıt tanınmadı")
+        print(
+            "- Hiçbir kayıt tanınmadı"
+        )
 
     print("Shodan modülü dağılımı:")
 
@@ -393,17 +425,22 @@ if __name__ == "__main__":
         print(
             f"- {module}: {count}"
         )
+
     if matches:
         first_match = matches[0]
 
         print("\nİlk kayıtta bulunan alanlar:")
+
         print(
             sorted(first_match.keys())
         )
 
         print(
             "Port:",
-            first_match.get("port", "bilinmiyor")
+            first_match.get(
+                "port",
+                "bilinmiyor"
+            )
         )
 
         print(
@@ -427,6 +464,9 @@ if __name__ == "__main__":
             {}
         )
 
+        if not isinstance(shodan_metadata, dict):
+            shodan_metadata = {}
+
         print(
             "Shodan modülü:",
             shodan_metadata.get(
@@ -435,7 +475,10 @@ if __name__ == "__main__":
             )
         )
 
-        raw_data = first_match.get("data", "")
+        raw_data = first_match.get(
+            "data",
+            ""
+        )
 
         print(
             "Ham data mevcut mu?:",
@@ -446,7 +489,11 @@ if __name__ == "__main__":
             "Ham data uzunluğu:",
             len(raw_data)
         )
+
     else:
         print(
             "Bu sorgu için ayrıntılı kayıt dönmedi."
         )
+
+    print("\nCSV raporu oluşturuldu:")
+    print(report_path)
