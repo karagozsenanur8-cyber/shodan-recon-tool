@@ -11,7 +11,8 @@ from src.banner_parser import (
 from src.cve_checker import load_cves
 from src.reporter import (
     build_report_rows,
-    write_csv_report
+    write_csv_report,
+    write_summary_csv_report
 )
 
 
@@ -366,6 +367,11 @@ if __name__ == "__main__":
         output_directory="output"
     )
 
+    summary_report_path = write_summary_csv_report(
+        rows=report_rows,
+        output_directory="output"
+    )
+
     print(
         "Shodan toplam eşleşme:",
         search_result["total"]
@@ -495,5 +501,8 @@ if __name__ == "__main__":
             "Bu sorgu için ayrıntılı kayıt dönmedi."
         )
 
-    print("\nCSV raporu oluşturuldu:")
+    print("\nDetaylı CSV raporu oluşturuldu:")
     print(report_path)
+
+    print("\nÖzet CSV raporu oluşturuldu:")
+    print(summary_report_path)
