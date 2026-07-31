@@ -145,9 +145,12 @@ def count_hosts(api_key, query):
     return result["total"]
 
 
-def search_hosts(api_key, query):
+def search_hosts(api_key, query, page=1):
     """
-    Shodan'dan ilk sayfadaki ayrıntılı sonuçları getirir.
+    Shodan'dan istenen sayfadaki ayrıntılı
+    sonuçları getirir.
+
+    Her sayfa en fazla 100 kayıt içerir.
 
     Bu fonksiyon yalnızca Shodan veritabanını okur;
     hedef cihazlara doğrudan bağlantı kurmaz.
@@ -165,13 +168,23 @@ def search_hosts(api_key, query):
             "Query boş bırakılamaz."
         )
 
+    if not isinstance(page, int):
+        raise TypeError(
+            "Sayfa numarası tam sayı olmalıdır."
+        )
+
+    if page < 1:
+        raise ValueError(
+            "Sayfa numarası en az 1 olmalıdır."
+        )
+
     try:
         response = requests.get(
             SHODAN_HOST_SEARCH_URL,
             params={
                 "key": api_key,
                 "query": clean_query,
-                "page": 1,
+                "page": page,
                 "minify": "true"
             },
             timeout=20
@@ -210,6 +223,7 @@ def search_hosts(api_key, query):
 
     return {
         "total": result.get("total", 0),
+        "page": page,
         "matches": matches
     }
 
