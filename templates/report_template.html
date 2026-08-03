@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>$report_title</title>
+  <style>
+    :root { --bg:#f3f6fa; --surface:#fff; --text:#172033; --muted:#64748b;
+      --border:#dbe3ee; --primary:#174ea6; --success:#16794b; --danger:#a33a3a; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text);
+      font-family:"Segoe UI",Arial,sans-serif; line-height:1.5; }
+    main { max-width:1500px; margin:auto; padding:32px; }
+    h1 { margin:0 0 6px; font-size:30px; } h2 { margin:0 0 14px; font-size:18px; }
+    .subtitle,.empty,footer { color:var(--muted); }
+    .warning { margin:20px 0; padding:14px 18px; background:#fff7db;
+      border-left:5px solid #d6a600; border-radius:8px; }
+    .metrics,.panels { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+      gap:14px; margin:20px 0; }
+    .metric,.panel { background:var(--surface); border:1px solid var(--border);
+      border-radius:10px; padding:18px; }
+    .metric strong { display:block; color:var(--primary); font-size:28px; }
+    .metric span { color:var(--muted); }
+    ul { margin:0; padding:0; list-style:none; }
+    li { display:flex; justify-content:space-between; gap:15px;
+      padding:8px 0; border-bottom:1px solid var(--border); }
+    li:last-child { border-bottom:0; } code { overflow-wrap:anywhere; }
+    .table-container { background:var(--surface); border:1px solid var(--border);
+      border-radius:10px; overflow-x:auto; }
+    table { width:100%; min-width:1250px; border-collapse:collapse; }
+    th,td { max-width:280px; padding:10px 12px; text-align:left; vertical-align:top;
+      overflow-wrap:anywhere; border-bottom:1px solid var(--border); }
+    th { background:#eaf0f8; position:sticky; top:0; }
+    tr:hover td { background:#f8fafc; }
+    .badge { display:inline-block; padding:3px 8px; border-radius:999px;
+      color:#fff; font-size:12px; font-weight:600; white-space:nowrap; }
+    .recognized { background:var(--success); } .unmatched { background:var(--danger); }
+    footer { margin-top:18px; font-size:13px; }
+    @media (max-width:700px) { main { padding:18px; } }
+  </style>
+</head>
+<body><main>
+  <header><h1>$report_title</h1>
+    <p class="subtitle">Pasif Shodan verisi, yerel fingerprint ve aday CVE analizi</p></header>
+  <aside class="warning"><strong>Teknik uyarı:</strong> CVE eşleşmeleri pasif
+    Shodan verisinden üretilen inceleme adaylarıdır. Kesin zafiyet doğrulaması değildir.
+    Model veya build bilgisi yoksa yalnızca vendor seviyesinde eşleştirme yapılır.</aside>
+  <section class="metrics">
+    <div class="metric"><strong>$record_count</strong><span>Benzersiz kayıt</span></div>
+    <div class="metric"><strong>$recognized_count</strong><span>Tanınan cihaz</span></div>
+    <div class="metric"><strong>$candidate_count</strong><span>Aday CVE bulunan</span></div>
+    <div class="metric"><strong>$model_count</strong><span>Model bilgisi bulunan</span></div>
+    <div class="metric"><strong>$build_count</strong><span>Build bilgisi bulunan</span></div>
+  </section>
+  <section class="panel"><h2>Sorgular ve Shodan toplamları</h2><ul>$query_items</ul></section>
+  <section class="panels">
+    <section class="panel"><h2>Vendor dağılımı</h2><ul>$vendor_items</ul></section>
+    <section class="panel"><h2>CVE severity dağılımı</h2><ul>$severity_items</ul></section>
+    <section class="panel"><h2>CVE kanıt seviyeleri</h2><ul>$level_items</ul></section>
+  </section>
+  <section><h2>Cihaz ve aday CVE sonuçları</h2><div class="table-container"><table>
+    <thead><tr><th>Durum</th><th>IP</th><th>Port</th><th>Protokol</th>
+      <th>Vendor</th><th>Model</th><th>Güven</th><th>CVE</th>
+      <th>Kanıt seviyesi</th><th>Severity</th><th>Öneri</th></tr></thead>
+    <tbody>$table_rows</tbody>
+  </table></div></section>
+  <footer>UTC oluşturulma zamanı: $generated_at</footer>
+</main></body></html>
