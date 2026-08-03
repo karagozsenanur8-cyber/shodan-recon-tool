@@ -1,34 +1,59 @@
 {
+  "schema_version": 2,
   "fingerprints": [
     {
-      "id": "hikvision_port_80",
-      "name": "Hikvision Camera Port 80",
+      "id": "hikvision_http_webserver",
+      "name": "Hikvision HTTP Web Server",
       "vendor": "Hikvision",
       "device_type": "IP Camera",
+      "service": "web_management",
       "port": 80,
+      "expected_ports": [80, 443],
       "protocol": "http",
+      "protocols": ["http"],
+      "observed_shodan_modules": ["http"],
       "match_patterns": [
         {
           "type": "server_header",
           "pattern": "Hikvision-WebServer",
           "confidence": "high"
         }
-      ]
+      ],
+      "evidence": {
+        "status": "verified_pattern",
+        "last_verified": "2026-07-31",
+        "notes": "The vendor-specific server header is required. Port is supporting evidence and may be changed by the administrator.",
+        "official_documentation_urls": [
+          "https://assets.hikvision.com/prd/public/all/doc/m000062260/UD29964B-A_Baseline_Mobile-Network-Camera_User-Manual_V1.0.0_20221114.pdf"
+        ]
+      }
     },
     {
-      "id": "dahua_port_554",
-      "name": "Dahua Camera Port 554 RTSP",
+      "id": "dahua_rtsp_auth_realm",
+      "name": "Dahua RTSP Authentication Realm",
       "vendor": "Dahua",
       "device_type": "IP Camera",
+      "service": "rtsp_streaming",
       "port": 554,
+      "expected_ports": [554],
       "protocol": "rtsp",
+      "protocols": ["rtsp"],
+      "observed_shodan_modules": ["rtsp-tcp"],
       "match_patterns": [
         {
           "type": "auth_realm",
           "pattern": "DahuaRtsp",
           "confidence": "high"
         }
-      ]
+      ],
+      "evidence": {
+        "status": "verified_pattern",
+        "last_verified": "2026-07-31",
+        "notes": "DahuaRtsp was observed in real Shodan RTSP banners. Port 554 is the documented default but may be changed.",
+        "official_documentation_urls": [
+          "https://www.dahuasecurity.com/asset/upload/product/20180515/DH-TPC-BF5400-B_Operation_Manual-_20180125.pdf"
+        ]
+      }
     }
   ]
 }

@@ -1,4 +1,6 @@
 {
+  "schema_version": 2,
+  "last_updated": "2026-08-03",
   "cves": [
     {
       "id": "CVE-2025-31700",
@@ -7,22 +9,18 @@
       "severity": "HIGH",
       "cvss_score": 8.1,
       "cvss_version": "3.1",
-      "description": "A buffer overflow vulnerability that may cause denial of service or potentially remote code execution.",
+      "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+      "cwe": "CWE-120",
+      "description": "A buffer overflow vulnerability may cause denial of service or potentially remote code execution.",
       "affected_series": [
-        "IPC-1XXX",
-        "IPC-2XXX",
-        "IPC-WX",
-        "IPC-ECXX",
-        "SD3A",
-        "SD2A",
-        "SD3D",
-        "SDT2A",
-        "SD2C"
+        "IPC-1*", "IPC-2*", "IPC-W*", "IPC-EC*",
+        "SD3A*", "SD2A*", "SD3D*", "SDT2A*", "SD2C*"
       ],
-      "affected_build_max": "250416",
-      "recommendation": "Install the latest firmware provided by Dahua.",
+      "affected_build_before": "2025-04-16",
+      "recommendation": "Install the latest firmware supplied by Dahua and verify the device model and build date.",
       "published_date": "2025-07-23",
-      "source_url": "https://www.dahuasecurity.com/aboutUs/trustedCenter/details/775"
+      "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2025-31700",
+      "advisory_url": "https://www.dahuasecurity.com/aboutUs/trustedCenter/details/775"
     },
     {
       "id": "CVE-2025-31701",
@@ -31,22 +29,82 @@
       "severity": "HIGH",
       "cvss_score": 8.1,
       "cvss_version": "3.1",
-      "description": "A buffer overflow vulnerability that may cause denial of service or potentially remote code execution.",
+      "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+      "cwe": "CWE-120",
+      "description": "A buffer overflow vulnerability may cause denial of service or potentially remote code execution.",
       "affected_series": [
-        "IPC-1XXX",
-        "IPC-2XXX",
-        "IPC-WX",
-        "IPC-ECXX",
-        "SD3A",
-        "SD2A",
-        "SD3D",
-        "SDT2A",
-        "SD2C"
+        "IPC-1*", "IPC-2*", "IPC-W*", "IPC-EC*",
+        "SD3A*", "SD2A*", "SD3D*", "SDT2A*", "SD2C*"
       ],
-      "affected_build_max": "250416",
-      "recommendation": "Install the latest firmware provided by Dahua.",
+      "affected_build_before": "2025-04-16",
+      "recommendation": "Install the latest firmware supplied by Dahua and verify the device model and build date.",
       "published_date": "2025-07-23",
-      "source_url": "https://www.dahuasecurity.com/aboutUs/trustedCenter/details/775"
+      "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2025-31701",
+      "advisory_url": "https://www.dahuasecurity.com/aboutUs/trustedCenter/details/775"
+    },
+    {
+      "id": "CVE-2026-61390",
+      "vendor": "Hikvision",
+      "product_family": "Network cameras",
+      "severity": "HIGH",
+      "cvss_score": 8.1,
+      "cvss_version": "3.1",
+      "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:H/A:H",
+      "cwe": "CWE-122",
+      "description": "A heap-based buffer overflow may allow an unauthenticated attacker to cause device malfunction with crafted packets.",
+      "affected_series": ["DS-2CD*", "DS-2DE*"],
+      "recommendation": "Use Hikvision's security firmware matrix to install firmware appropriate for the exact model.",
+      "published_date": "2026-07-22",
+      "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-61390",
+      "advisory_url": "https://www.hikvision.com/en/support/cybersecurity/security-advisory/security-vulnerabilities-in-some-hikvision-cameras/"
+    },
+    {
+      "id": "CVE-2026-61391",
+      "vendor": "Hikvision",
+      "product_family": "Network cameras",
+      "severity": "HIGH",
+      "cvss_score": 7.2,
+      "cvss_version": "3.1",
+      "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+      "cwe": "CWE-121",
+      "description": "A stack-based buffer overflow may allow an authenticated attacker to cause device malfunction with crafted packets.",
+      "affected_series": ["DS-2CD*", "DS-2DE*"],
+      "recommendation": "Use Hikvision's security firmware matrix to install firmware appropriate for the exact model.",
+      "published_date": "2026-07-22",
+      "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-61391",
+      "advisory_url": "https://www.hikvision.com/en/support/cybersecurity/security-advisory/security-vulnerabilities-in-some-hikvision-cameras/"
+    },
+    {
+      "id": "CVE-2026-61392",
+      "vendor": "Hikvision",
+      "product_family": "Network cameras",
+      "severity": "MEDIUM",
+      "cvss_score": 5.3,
+      "cvss_version": "3.1",
+      "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+      "cwe": "CWE-200",
+      "description": "An information disclosure vulnerability may allow an unauthenticated attacker to obtain partial information from device memory.",
+      "affected_series": ["DS-2CD*", "DS-2DE*"],
+      "recommendation": "Use Hikvision's security firmware matrix to install firmware appropriate for the exact model.",
+      "published_date": "2026-07-22",
+      "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-61392",
+      "advisory_url": "https://www.hikvision.com/en/support/cybersecurity/security-advisory/security-vulnerabilities-in-some-hikvision-cameras/"
+    },
+    {
+      "id": "CVE-2026-57599",
+      "vendor": "Hikvision",
+      "product_family": "Network cameras",
+      "severity": "MEDIUM",
+      "cvss_score": 6.6,
+      "cvss_version": "3.1",
+      "cvss_vector": "CVSS:3.1/AV:N/AC:H/PR:H/UI:N/S:U/C:H/I:H/A:H",
+      "cwe": "CWE-269",
+      "description": "Incorrect permission allocation may allow an authenticated SSH user to escalate privileges and gain full device control.",
+      "affected_series": ["DS-2CD*"],
+      "recommendation": "Install model-specific security firmware and restrict or disable SSH management access when it is not required.",
+      "published_date": "2026-07-22",
+      "source_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-57599",
+      "advisory_url": "https://www.hikvision.com/en/support/cybersecurity/security-advisory/security-vulnerabilities-in-some-hikvision-cameras/"
     }
   ]
 }

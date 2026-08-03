@@ -22,20 +22,13 @@ class BannerParserTests(unittest.TestCase):
             "server_header": "Hikvision-WebServer"
         }
 
-        result = identify_device(
-            banner,
-            self.fingerprints
-        )
+        result = identify_device(banner, self.fingerprints)
 
         self.assertTrue(result["matched"])
-        self.assertEqual(
-            result["vendor"],
-            "Hikvision"
-        )
-        self.assertEqual(
-            result["device_type"],
-            "IP Camera"
-        )
+        self.assertEqual(result["vendor"], "Hikvision")
+        self.assertEqual(result["device_type"], "IP Camera")
+        self.assertTrue(result["port_match"])
+        self.assertEqual(result["confidence"], "high")
 
     def test_dahua_is_identified(self):
         banner = {
@@ -44,16 +37,11 @@ class BannerParserTests(unittest.TestCase):
             "auth_realm": "DahuaRtsp"
         }
 
-        result = identify_device(
-            banner,
-            self.fingerprints
-        )
+        result = identify_device(banner, self.fingerprints)
 
         self.assertTrue(result["matched"])
-        self.assertEqual(
-            result["vendor"],
-            "Dahua"
-        )
+        self.assertEqual(result["vendor"], "Dahua")
+        self.assertTrue(result["port_match"])
 
     def test_unknown_device_is_rejected(self):
         banner = {
@@ -62,24 +50,32 @@ class BannerParserTests(unittest.TestCase):
             "server_header": "Apache"
         }
 
-        result = identify_device(
-            banner,
-            self.fingerprints
-        )
+        result = identify_device(banner, self.fingerprints)
 
         self.assertFalse(result["matched"])
 
-    def test_correct_pattern_on_wrong_port_is_rejected(self):
+    def test_correct_pattern_on_changed_port_is_identified(self):
         banner = {
             "port": 8080,
             "protocol": "http",
             "server_header": "Hikvision-WebServer"
         }
 
-        result = identify_device(
-            banner,
-            self.fingerprints
-        )
+        result = identify_device(banner, self.fingerprints)
+
+        self.assertTrue(result["matched"])
+        self.assertEqual(result["vendor"], "Hikvision")
+        self.assertFalse(result["port_match"])
+        self.assertEqual(result["confidence"], "medium")
+
+    def test_pattern_on_wrong_protocol_is_rejected(self):
+        banner = {
+            "port": 554,
+            "protocol": "rtsp",
+            "data": "Server: Hikvision-WebServer"
+        }
+
+        result = identify_device(banner, self.fingerprints)
 
         self.assertFalse(result["matched"])
 
@@ -97,44 +93,51 @@ class BannerParserTests(unittest.TestCase):
             )
         }
 
-        result = identify_device(
-            banner,
-            self.fingerprints
-        )
+        result = identify_device(banner, self.fingerprints)
 
         self.assertTrue(result["matched"])
-        self.assertEqual(
-            result["vendor"],
-            "Hikvision"
-        )
+        self.assertEqual(result["vendor"], "Hikvision")
 
-    def test_incomplete_banner_is_rejected_without_error(self):
+    def test_nested_http_server_field_is_supported(self):
         banner = {
-            "port": 80
+            "port": 443,
+            "protocol": "https",
+            "http": {
+                "server": "Hikvision-WebServer"
+            }
         }
 
+        result = identify_device(banner, self.fingerprints)
+
+        self.assertTrue(result["matched"])
+        self.assertEqual(result["vendor"], "Hikvision")
+        self.assertTrue(result["port_match"])
+
+    def test_incomplete_banner_is_rejected_without_error(self):
         result = identify_device(
-            banner,
+            {"port": 80},
             self.fingerprints
         )
 
         self.assertFalse(result["matched"])
 
     def test_rtsp_tcp_module_is_normalized(self):
-        banner = {
-            "_shodan": {
-                "module": "rtsp-tcp"
-            }
-        }
-
         protocol = get_application_protocol(
-            banner
+            {
+                "_shodan": {
+                    "module": "rtsp-tcp"
+                }
+            }
         )
 
-        self.assertEqual(
-            protocol,
-            "rtsp"
+        self.assertEqual(protocol, "rtsp")
+
+    def test_https_is_normalized_to_http(self):
+        protocol = get_application_protocol(
+            {"protocol": "https"}
         )
+
+        self.assertEqual(protocol, "http")
 
 
 if __name__ == "__main__":

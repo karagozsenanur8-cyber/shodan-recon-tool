@@ -6,14 +6,9 @@ from src.cve_checker import find_candidate_cves, load_cves
 
 class ReconWorkflowTests(unittest.TestCase):
 
-    def test_dahua_banner_produces_candidate_cves(self):
-        fingerprints = load_fingerprints(
-            "config/fingerprints.json"
-        )
-
-        cves = load_cves(
-            "config/cve_database.json"
-        )
+    def test_dahua_banner_produces_vendor_candidates(self):
+        fingerprints = load_fingerprints("config/fingerprints.json")
+        cves = load_cves("config/cve_database.json")
 
         banner = {
             "port": 554,
@@ -25,26 +20,16 @@ class ReconWorkflowTests(unittest.TestCase):
             )
         }
 
-        device = identify_device(
-            banner,
-            fingerprints
-        )
-
-        candidates = find_candidate_cves(
-            device,
-            cves
-        )
+        device = identify_device(banner, fingerprints)
+        candidates = find_candidate_cves(device, cves)
 
         self.assertTrue(device["matched"])
         self.assertEqual(device["vendor"], "Dahua")
-
         self.assertEqual(len(candidates), 2)
 
         for candidate in candidates:
-            self.assertEqual(
-                candidate["match_status"],
-                "candidate"
-            )
+            self.assertEqual(candidate["match_status"], "candidate")
+            self.assertEqual(candidate["match_level"], "vendor_candidate")
 
 
 if __name__ == "__main__":
