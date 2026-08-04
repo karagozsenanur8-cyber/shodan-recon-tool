@@ -6,6 +6,13 @@ from uuid import uuid4
 from src.banner_parser import load_fingerprints
 from src.cve_checker import load_cves
 from src.html_reporter import write_html_report
+from src.inventory_analyzer import analyze_inventory
+from src.inventory_loader import load_inventory
+from src.inventory_reporter import (
+    write_inventory_csv_report,
+    write_inventory_html_report,
+    write_inventory_summary_csv_report
+)
 from src.query_granularizer import (
     build_base_query,
     granularize_by_countries,
@@ -26,25 +33,33 @@ MAX_PAGE_LIMIT = 10
 
 
 def parse_comma_separated_ports(value):
-    """`80,443,554` metnini benzersiz port listesine dönüştürür."""
+    """
+    80,443,554 şeklindeki metni benzersiz port listesine dönüştürür.
+    """
+
     if value is None:
         return []
 
     ports = []
+
     for item in value.split(","):
         cleaned = item.strip()
+
         if not cleaned:
             continue
+
         try:
             port = int(cleaned)
         except ValueError:
             raise argparse.ArgumentTypeError(
                 f"Geçersiz port değeri: {cleaned}"
             ) from None
+
         if not 1 <= port <= 65535:
             raise argparse.ArgumentTypeError(
                 f"Port 1 ile 65535 arasında olmalıdır: {port}"
             )
+
         if port not in ports:
             ports.append(port)
 
@@ -52,23 +67,31 @@ def parse_comma_separated_ports(value):
         raise argparse.ArgumentTypeError(
             "En az bir geçerli port verilmelidir."
         )
+
     return ports
 
 
 def parse_comma_separated_countries(value):
-    """`TR,DE,US` metnini benzersiz ISO alpha-2 kodlarına dönüştürür."""
+    """
+    TR,DE,US şeklindeki metni benzersiz ülke kodlarına dönüştürür.
+    """
+
     if value is None:
         return []
 
     countries = []
+
     for item in value.split(","):
         country = item.strip().upper()
+
         if not country:
             continue
+
         if len(country) != 2 or not country.isalpha():
             raise argparse.ArgumentTypeError(
                 f"Ülke kodu iki harften oluşmalıdır: {country}"
             )
+
         if country not in countries:
             countries.append(country)
 
@@ -76,32 +99,54 @@ def parse_comma_separated_countries(value):
         raise argparse.ArgumentTypeError(
             "En az bir geçerli ülke kodu verilmelidir."
         )
+
     return countries
 
 
 def build_queries(vendor, ports=None, countries=None):
-    """CLI parametrelerinden çalıştırılacak Shodan sorgularını üretir."""
+    """
+    Vendor, port ve ülke bilgilerinden Shodan sorguları üretir.
+    """
+
     ports = ports or []
     countries = countries or []
 
     if ports and countries:
         queries = []
+
         for port in ports:
-            queries.extend(granularize_by_countries(
-                vendor=vendor,
-                countries=countries,
-                port=port
-            ))
+            queries.extend(
+                granularize_by_countries(
+                    vendor=vendor,
+                    countries=countries,
+                    port=port
+                )
+            )
+
         return queries
+
     if ports:
-        return granularize_by_ports(vendor=vendor, ports=ports)
+        return granularize_by_ports(
+            vendor=vendor,
+            ports=ports
+        )
+
     if countries:
-        return granularize_by_countries(vendor=vendor, countries=countries)
-    return [build_base_query(vendor)]
+        return granularize_by_countries(
+            vendor=vendor,
+            countries=countries
+        )
+
+    return [
+        build_base_query(vendor)
+    ]
 
 
 def remove_duplicate_rows(rows):
-    """Aynı IP, port ve transport değerine sahip satırları tekilleştirir."""
+    """
+    Aynı IP, port ve transport değerine sahip satırları tekilleştirir.
+    """
+
     unique_rows = []
     used_keys = set()
 
@@ -111,115 +156,274 @@ def remove_duplicate_rows(rows):
             str(row.get("port", "")).strip(),
             str(row.get("transport", "")).strip().lower()
         )
-        if key not in used_keys:
-            used_keys.add(key)
-            unique_rows.append(row)
+
+        if key in used_keys:
+            continue
+
+        used_keys.add(key)
+        unique_rows.append(row)
+
     return unique_rows
 
 
 def create_argument_parser():
+    """
+    Komut satırı argümanlarını tanımlar.
+    """
+
     parser = argparse.ArgumentParser(
         prog="shodan-recon",
         description=(
             "Shodan verilerini pasif olarak sorgulayan, cihaz fingerprint "
-            "eşleştirmesi yapan ve aday CVE raporları oluşturan IoT recon aracı."
+            "eşleştirmesi yapan ve aday CVE raporları oluşturan IoT recon "
+            "aracı."
         )
     )
-    parser.add_argument(
-        "--vendor", required=True,
+
+    source_group = parser.add_mutually_exclusive_group(
+        required=True
+    )
+
+    source_group.add_argument(
+        "--vendor",
         help="Aranacak üretici. Örnek: Dahua"
     )
-    parser.add_argument(
-        "--ports", type=parse_comma_separated_ports, default=[],
-        help="Virgülle ayrılmış portlar. Örnek: 80,443,554"
-    )
-    parser.add_argument(
-        "--countries", type=parse_comma_separated_countries, default=[],
-        help="Virgülle ayrılmış ISO alpha-2 ülke kodları. Örnek: TR,DE,US"
-    )
-    parser.add_argument(
-        "--pages", type=int, default=1,
-        help="Her sorgu için alınacak sayfa sayısı. Varsayılan: 1, en fazla: 10"
-    )
-    parser.add_argument(
-        "--format",
-        choices=["detailed", "summary", "both", "html", "all"],
-        default="both",
+
+    source_group.add_argument(
+        "--inventory",
         help=(
-            "detailed: ayrıntılı CSV, summary: özet CSV, both: iki CSV, "
-            "html: HTML, all: iki CSV ve HTML. Varsayılan: both"
+            "Public IP ve public port içeren şirket kamera JSON dosyası. "
+            "Örnek: company_cameras.json"
         )
     )
+
     parser.add_argument(
-        "--execute", action="store_true",
-        help="Üretilen sorguları Shodan API üzerinde gerçekten çalıştırır."
+        "--ports",
+        type=parse_comma_separated_ports,
+        default=[],
+        help="Virgülle ayrılmış portlar. Örnek: 80,443,554"
     )
+
     parser.add_argument(
-        "--max-queries", type=int, default=10,
-        help="Tek çalıştırmada izin verilen en yüksek sorgu sayısı. Varsayılan: 10"
+        "--countries",
+        type=parse_comma_separated_countries,
+        default=[],
+        help=(
+            "Virgülle ayrılmış ISO alpha-2 ülke kodları. "
+            "Örnek: TR,DE,US"
+        )
     )
+
+    parser.add_argument(
+        "--pages",
+        type=int,
+        default=1,
+        help=(
+            "Her sorgu için alınacak sayfa sayısı. "
+            "Varsayılan: 1, en fazla: 10"
+        )
+    )
+
+    parser.add_argument(
+        "--format",
+        choices=[
+            "detailed",
+            "summary",
+            "both",
+            "html",
+            "all"
+        ],
+        default="both",
+        help=(
+            "detailed: ayrıntılı CSV, "
+            "summary: özet CSV, "
+            "both: iki CSV, "
+            "html: HTML, "
+            "all: iki CSV ve HTML. "
+            "Varsayılan: both"
+        )
+    )
+
+    parser.add_argument(
+        "--execute",
+        action="store_true",
+        help=(
+            "Üretilen sorguları Shodan API üzerinde gerçekten çalıştırır."
+        )
+    )
+
+    parser.add_argument(
+        "--max-queries",
+        type=int,
+        default=10,
+        help=(
+            "Tek çalıştırmada izin verilen en yüksek genel sorgu sayısı. "
+            "Varsayılan: 10"
+        )
+    )
+
+    parser.add_argument(
+        "--max-assets",
+        type=int,
+        default=500,
+        help=(
+            "Envanter modunda izin verilen en yüksek benzersiz public IP "
+            "sayısı. Varsayılan: 500"
+        )
+    )
+
     return parser
 
 
-def validate_execution_limits(parser, queries, max_queries, pages):
-    """Kontrolsüz sayıda Shodan isteği gönderilmesini engeller."""
+def validate_execution_limits(
+    parser,
+    queries,
+    max_queries,
+    pages
+):
+    """
+    Kontrolsüz sayıda Shodan isteği gönderilmesini engeller.
+    """
+
     if max_queries < 1:
-        parser.error("--max-queries en az 1 olmalıdır.")
+        parser.error(
+            "--max-queries en az 1 olmalıdır."
+        )
+
     if len(queries) > max_queries:
         parser.error(
             f"{len(queries)} sorgu üretildi ancak izin verilen sınır "
             f"{max_queries}. Port veya ülke sayısını azaltın ya da "
             "--max-queries değerini bilinçli olarak artırın."
         )
+
     if pages < 1:
-        parser.error("--pages en az 1 olmalıdır.")
+        parser.error(
+            "--pages en az 1 olmalıdır."
+        )
+
     if pages > MAX_PAGE_LIMIT:
-        parser.error(f"--pages en fazla {MAX_PAGE_LIMIT} olabilir.")
+        parser.error(
+            f"--pages en fazla {MAX_PAGE_LIMIT} olabilir."
+        )
 
 
 def print_queries(queries, pages):
+    """
+    Üretilen sorguları çalıştırmadan önce terminalde gösterir.
+    """
+
     print("Üretilen Shodan sorguları:\n")
-    for index, query in enumerate(queries, start=1):
-        print(f"{index}. {query}")
-    print(f"\nToplam sorgu sayısı: {len(queries)}")
-    print(f"Her sorgu için en fazla sayfa: {pages}")
-    print(f"Olası en yüksek search isteği: {len(queries) * pages}")
+
+    for index, query in enumerate(
+        queries,
+        start=1
+    ):
+        print(
+            f"{index}. {query}"
+        )
+
+    print(
+        f"\nToplam sorgu sayısı: {len(queries)}"
+    )
+
+    print(
+        f"Her sorgu için en fazla sayfa: {pages}"
+    )
+
+    print(
+        "Olası en yüksek search isteği: "
+        f"{len(queries) * pages}"
+    )
 
 
-def run_queries(api_key, queries, fingerprints, cves, pages=1):
-    """Sorguları sayfalı çalıştırır ve sonuçları tek çalışma kimliğinde toplar."""
+def run_queries(
+    api_key,
+    queries,
+    fingerprints,
+    cves,
+    pages=1
+):
+    """
+    Genel Shodan sorgularını çalıştırır ve sonuçları birleştirir.
+    """
+
     all_rows = []
+
     successful_query_count = 0
     failed_query_count = 0
     requested_page_count = 0
-    run_id = uuid4().hex[:12]
-    collected_at = datetime.now(timezone.utc).isoformat()
 
-    for query_index, query in enumerate(queries, start=1):
-        print(f"\n[{query_index}/{len(queries)}] Sorgu çalıştırılıyor:")
+    run_id = uuid4().hex[:12]
+
+    collected_at = datetime.now(
+        timezone.utc
+    ).isoformat()
+
+    for query_index, query in enumerate(
+        queries,
+        start=1
+    ):
+        print(
+            f"\n[{query_index}/{len(queries)}] "
+            "Sorgu çalıştırılıyor:"
+        )
+
         print(query)
+
         query_failed = False
 
-        for page in range(1, pages + 1):
-            print(f"Sayfa {page} isteniyor...")
+        for page in range(
+            1,
+            pages + 1
+        ):
+            print(
+                f"Sayfa {page} isteniyor..."
+            )
+
             try:
-                result = search_hosts(api_key, query, page=page)
-            except (RuntimeError, TypeError, ValueError) as error:
+                result = search_hosts(
+                    api_key,
+                    query,
+                    page=page
+                )
+            except (
+                RuntimeError,
+                TypeError,
+                ValueError
+            ) as error:
                 query_failed = True
-                print(f"Sayfa {page} alınamadı: {error}", file=sys.stderr)
+
+                print(
+                    f"Sayfa {page} alınamadı: {error}",
+                    file=sys.stderr
+                )
+
                 break
 
             requested_page_count += 1
+
             matches = result["matches"]
             shodan_total = result["total"]
-            print(f"Shodan toplam eşleşme: {shodan_total}")
-            print(f"Bu sayfada alınan kayıt: {len(matches)}")
+
+            print(
+                f"Shodan toplam eşleşme: {shodan_total}"
+            )
+
+            print(
+                "Bu sayfada alınan kayıt: "
+                f"{len(matches)}"
+            )
 
             if not matches:
-                print("Bu sayfada kayıt bulunmadı. Sayfalama durduruldu.")
+                print(
+                    "Bu sayfada kayıt bulunmadı. "
+                    "Sayfalama durduruldu."
+                )
+
                 break
 
-            all_rows.extend(build_report_rows(
+            rows = build_report_rows(
                 matches=matches,
                 fingerprints=fingerprints,
                 cves=cves,
@@ -227,13 +431,22 @@ def run_queries(api_key, queries, fingerprints, cves, pages=1):
                 shodan_total=shodan_total,
                 run_id=run_id,
                 collected_at=collected_at
-            ))
+            )
+
+            all_rows.extend(rows)
 
             if len(matches) < 100:
-                print("Son sayfaya ulaşıldı.")
+                print(
+                    "Son sayfaya ulaşıldı."
+                )
+
                 break
+
             if page * 100 >= shodan_total:
-                print("Shodan toplam sonuç sayısına ulaşıldı.")
+                print(
+                    "Shodan toplam sonuç sayısına ulaşıldı."
+                )
+
                 break
 
         if query_failed:
@@ -241,8 +454,14 @@ def run_queries(api_key, queries, fingerprints, cves, pages=1):
         else:
             successful_query_count += 1
 
-    unique_rows = remove_duplicate_rows(all_rows)
-    returned_count = len(unique_rows)
+    unique_rows = remove_duplicate_rows(
+        all_rows
+    )
+
+    returned_count = len(
+        unique_rows
+    )
+
     for row in unique_rows:
         row["run_id"] = run_id
         row["collected_at"] = collected_at
@@ -252,83 +471,589 @@ def run_queries(api_key, queries, fingerprints, cves, pages=1):
         "rows": unique_rows,
         "run_id": run_id,
         "collected_at": collected_at,
-        "successful_query_count": successful_query_count,
-        "failed_query_count": failed_query_count,
-        "requested_page_count": requested_page_count
+        "successful_query_count": (
+            successful_query_count
+        ),
+        "failed_query_count": (
+            failed_query_count
+        ),
+        "requested_page_count": (
+            requested_page_count
+        )
     }
 
 
-def write_requested_reports(rows, report_format):
-    """CLI format seçimine göre CSV ve/veya HTML raporları oluşturur."""
+def write_requested_reports(
+    rows,
+    report_format
+):
+    """
+    Genel Shodan araması için istenen raporları oluşturur.
+    """
+
     created_reports = []
 
-    if report_format in {"detailed", "both", "all"}:
-        path = write_csv_report(rows, OUTPUT_DIRECTORY)
-        created_reports.append(("Ayrıntılı CSV", path))
+    if report_format in {
+        "detailed",
+        "both",
+        "all"
+    }:
+        path = write_csv_report(
+            rows,
+            OUTPUT_DIRECTORY
+        )
 
-    if report_format in {"summary", "both", "all"}:
-        path = write_summary_csv_report(rows, OUTPUT_DIRECTORY)
-        created_reports.append(("Özet CSV", path))
+        created_reports.append(
+            (
+                "Ayrıntılı CSV",
+                path
+            )
+        )
 
-    if report_format in {"html", "all"}:
-        path = write_html_report(rows, OUTPUT_DIRECTORY)
-        created_reports.append(("HTML", path))
+    if report_format in {
+        "summary",
+        "both",
+        "all"
+    }:
+        path = write_summary_csv_report(
+            rows,
+            OUTPUT_DIRECTORY
+        )
+
+        created_reports.append(
+            (
+                "Özet CSV",
+                path
+            )
+        )
+
+    if report_format in {
+        "html",
+        "all"
+    }:
+        path = write_html_report(
+            rows,
+            OUTPUT_DIRECTORY
+        )
+
+        created_reports.append(
+            (
+                "HTML",
+                path
+            )
+        )
 
     return created_reports
 
 
-def main():
-    parser = create_argument_parser()
-    args = parser.parse_args()
+def write_inventory_requested_reports(
+    analysis,
+    report_format
+):
+    """
+    Şirket envanteri için istenen raporları oluşturur.
+    """
+
+    created_reports = []
+
+    if report_format in {
+        "detailed",
+        "both",
+        "all"
+    }:
+        path = write_inventory_csv_report(
+            analysis,
+            OUTPUT_DIRECTORY
+        )
+
+        created_reports.append(
+            (
+                "Envanter ayrıntılı CSV",
+                path
+            )
+        )
+
+    if report_format in {
+        "summary",
+        "both",
+        "all"
+    }:
+        path = write_inventory_summary_csv_report(
+            analysis,
+            OUTPUT_DIRECTORY
+        )
+
+        created_reports.append(
+            (
+                "Envanter özet CSV",
+                path
+            )
+        )
+
+    if report_format in {
+        "html",
+        "all"
+    }:
+        path = write_inventory_html_report(
+            analysis,
+            OUTPUT_DIRECTORY
+        )
+
+        created_reports.append(
+            (
+                "Envanter HTML",
+                path
+            )
+        )
+
+    return created_reports
+
+
+def get_searchable_inventory_ips(inventory):
+    """
+    API isteği gönderilebilecek benzersiz public IP listesini döndürür.
+    """
+
+    cameras = inventory.get(
+        "cameras",
+        []
+    )
+
+    searchable_ips = {
+        str(
+            camera.get(
+                "public_ip"
+            )
+            or ""
+        )
+        for camera in cameras
+        if (
+            isinstance(camera, dict)
+            and camera.get(
+                "shodan_searchable"
+            )
+            and camera.get(
+                "public_ip"
+            )
+        )
+    }
+
+    return sorted(
+        searchable_ips
+    )
+
+
+def run_inventory_mode(
+    parser,
+    args
+):
+    """
+    Şirket kamera envanterini doğrular, sorgular ve raporlar.
+    """
+
+    if args.max_assets < 1:
+        parser.error(
+            "--max-assets en az 1 olmalıdır."
+        )
+
+    if args.ports or args.countries:
+        parser.error(
+            "--ports ve --countries envanter modunda kullanılamaz. "
+            "IP ve port değerleri envanter dosyasından okunur."
+        )
 
     try:
-        queries = build_queries(args.vendor, args.ports, args.countries)
-    except (TypeError, ValueError) as error:
-        parser.error(str(error))
+        inventory = load_inventory(
+            args.inventory
+        )
+    except (
+        FileNotFoundError,
+        ValueError
+    ) as error:
+        print(
+            f"Envanter hatası: {error}",
+            file=sys.stderr
+        )
 
-    validate_execution_limits(parser, queries, args.max_queries, args.pages)
-    print_queries(queries, args.pages)
+        raise SystemExit(1) from None
+
+    inventory_summary = inventory[
+        "summary"
+    ]
+
+    searchable_ips = get_searchable_inventory_ips(
+        inventory
+    )
+
+    print(
+        "Şirket kamera envanteri yüklendi:\n"
+    )
+
+    print(
+        "- Şirket:",
+        inventory.get(
+            "company"
+        )
+        or "belirtilmedi"
+    )
+
+    print(
+        "- Toplam kamera kaydı:",
+        inventory_summary[
+            "total_count"
+        ]
+    )
+
+    print(
+        "- Geçerli kayıt:",
+        inventory_summary[
+            "valid_count"
+        ]
+    )
+
+    print(
+        "- Hatalı kayıt:",
+        inventory_summary[
+            "invalid_count"
+        ]
+    )
+
+    print(
+        "- Shodan'da sorgulanabilir kamera:",
+        inventory_summary[
+            "shodan_searchable_count"
+        ]
+    )
+
+    print(
+        "- Benzersiz public IP isteği:",
+        len(searchable_ips)
+    )
+
+    if len(searchable_ips) > args.max_assets:
+        parser.error(
+            f"Envanter {len(searchable_ips)} benzersiz public IP "
+            f"içeriyor; izin verilen sınır {args.max_assets}. "
+            "Dosyayı küçültün veya --max-assets değerini "
+            "bilinçli olarak artırın."
+        )
 
     if not args.execute:
-        print("\nÖn izleme tamamlandı.")
-        print("Shodan API isteği gönderilmedi.")
-        print("Gerçek arama için --execute ekleyin.")
+        print(
+            "\nÖn izleme tamamlandı."
+        )
+
+        print(
+            "Shodan API isteği gönderilmedi."
+        )
+
+        print(
+            "Gerçek envanter kontrolü için --execute ekleyin."
+        )
+
+        return
+
+    if not searchable_ips:
+        print(
+            "Envanterde Shodan'da sorgulanabilecek "
+            "public IP yok.",
+            file=sys.stderr
+        )
+
+        raise SystemExit(1)
+
+    try:
+        api_key = load_api_key()
+
+        fingerprints = load_fingerprints(
+            FINGERPRINT_FILE
+        )
+
+        cves = load_cves(
+            CVE_FILE
+        )
+    except (
+        RuntimeError,
+        FileNotFoundError,
+        ValueError
+    ) as error:
+        print(
+            f"Başlatma hatası: {error}",
+            file=sys.stderr
+        )
+
+        raise SystemExit(1) from None
+
+    print(
+        "\nPasif Shodan envanter kontrolü başlatılıyor..."
+    )
+
+    analysis = analyze_inventory(
+        inventory=inventory,
+        api_key=api_key,
+        fingerprints=fingerprints,
+        cves=cves
+    )
+
+    reports = write_inventory_requested_reports(
+        analysis,
+        args.format
+    )
+
+    summary = analysis[
+        "summary"
+    ]
+
+    print(
+        "\nEnvanter çalışma özeti:"
+    )
+
+    print(
+        "- Toplam kamera:",
+        summary[
+            "total_asset_count"
+        ]
+    )
+
+    print(
+        "- Sorgulanan benzersiz public IP:",
+        summary[
+            "unique_public_ip_query_count"
+        ]
+    )
+
+    print(
+        "- Shodan'da IP görünen:",
+        summary[
+            "shodan_visible_count"
+        ]
+    )
+
+    print(
+        "- Envanter portu görünen:",
+        summary[
+            "port_visible_count"
+        ]
+    )
+
+    print(
+        "- Fingerprint ile tanınan:",
+        summary[
+            "recognized_count"
+        ]
+    )
+
+    print(
+        "- Aday CVE bulunan kamera:",
+        summary[
+            "candidate_cve_asset_count"
+        ]
+    )
+
+    print(
+        "- Sorgusu başarısız kamera:",
+        summary[
+            "lookup_failed_count"
+        ]
+    )
+
+    print(
+        "\nOluşturulan raporlar:"
+    )
+
+    for report_name, report_path in reports:
+        print(
+            f"- {report_name}: {report_path}"
+        )
+
+
+def run_vendor_mode(
+    parser,
+    args
+):
+    """
+    Vendor, port ve ülke tabanlı genel Shodan aramasını çalıştırır.
+    """
+
+    try:
+        queries = build_queries(
+            args.vendor,
+            args.ports,
+            args.countries
+        )
+    except (
+        TypeError,
+        ValueError
+    ) as error:
+        parser.error(
+            str(error)
+        )
+
+    validate_execution_limits(
+        parser,
+        queries,
+        args.max_queries,
+        args.pages
+    )
+
+    print_queries(
+        queries,
+        args.pages
+    )
+
+    if not args.execute:
+        print(
+            "\nÖn izleme tamamlandı."
+        )
+
+        print(
+            "Shodan API isteği gönderilmedi."
+        )
+
+        print(
+            "Gerçek arama için --execute ekleyin."
+        )
+
         return
 
     try:
         api_key = load_api_key()
-        fingerprints = load_fingerprints(FINGERPRINT_FILE)
-        cves = load_cves(CVE_FILE)
-    except (RuntimeError, FileNotFoundError, ValueError) as error:
-        print(f"Başlatma hatası: {error}", file=sys.stderr)
+
+        fingerprints = load_fingerprints(
+            FINGERPRINT_FILE
+        )
+
+        cves = load_cves(
+            CVE_FILE
+        )
+    except (
+        RuntimeError,
+        FileNotFoundError,
+        ValueError
+    ) as error:
+        print(
+            f"Başlatma hatası: {error}",
+            file=sys.stderr
+        )
+
         raise SystemExit(1) from None
 
-    result = run_queries(api_key, queries, fingerprints, cves, args.pages)
-    rows = result["rows"]
+    result = run_queries(
+        api_key,
+        queries,
+        fingerprints,
+        cves,
+        args.pages
+    )
+
+    rows = result[
+        "rows"
+    ]
 
     if not rows:
-        print("\nRaporlanabilecek kayıt bulunamadı.", file=sys.stderr)
+        print(
+            "\nRaporlanabilecek kayıt bulunamadı.",
+            file=sys.stderr
+        )
+
         raise SystemExit(1)
 
-    reports = write_requested_reports(rows, args.format)
-    recognized_count = sum(
-        str(row.get("matched", "")).strip().upper() == "TRUE" for row in rows
+    reports = write_requested_reports(
+        rows,
+        args.format
     )
-    candidate_count = sum(
-        str(row.get("cve_match_status", "")).strip().lower() == "candidate"
+
+    recognized_count = sum(
+        str(
+            row.get(
+                "matched",
+                ""
+            )
+        ).strip().upper() == "TRUE"
         for row in rows
     )
 
-    print("\nÇalışma özeti:")
-    print(f"- Başarılı sorgu: {result['successful_query_count']}")
-    print(f"- Başarısız sorgu: {result['failed_query_count']}")
-    print(f"- Alınan Shodan sayfası: {result['requested_page_count']}")
-    print(f"- Benzersiz kayıt: {len(rows)}")
-    print(f"- Tanınan cihaz: {recognized_count}")
-    print(f"- Aday CVE bulunan cihaz: {candidate_count}")
-    print("\nOluşturulan raporlar:")
+    candidate_count = sum(
+        str(
+            row.get(
+                "cve_match_status",
+                ""
+            )
+        ).strip().lower() == "candidate"
+        for row in rows
+    )
+
+    print(
+        "\nÇalışma özeti:"
+    )
+
+    print(
+        "- Başarılı sorgu:",
+        result[
+            "successful_query_count"
+        ]
+    )
+
+    print(
+        "- Başarısız sorgu:",
+        result[
+            "failed_query_count"
+        ]
+    )
+
+    print(
+        "- Alınan Shodan sayfası:",
+        result[
+            "requested_page_count"
+        ]
+    )
+
+    print(
+        "- Benzersiz kayıt:",
+        len(rows)
+    )
+
+    print(
+        "- Tanınan cihaz:",
+        recognized_count
+    )
+
+    print(
+        "- Aday CVE bulunan cihaz:",
+        candidate_count
+    )
+
+    print(
+        "\nOluşturulan raporlar:"
+    )
+
     for report_name, report_path in reports:
-        print(f"- {report_name}: {report_path}")
+        print(
+            f"- {report_name}: {report_path}"
+        )
+
+
+def main():
+    """
+    Programın ana giriş noktasıdır.
+    """
+
+    parser = create_argument_parser()
+
+    args = parser.parse_args()
+
+    if args.inventory:
+        run_inventory_mode(
+            parser,
+            args
+        )
+
+        return
+
+    run_vendor_mode(
+        parser,
+        args
+    )
 
 
 if __name__ == "__main__":

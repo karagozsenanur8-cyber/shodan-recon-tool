@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "company": "Example Company",
+  "cameras": [
+    {
+      "asset_id": "CAM-001",
+      "public_ip": "203.0.113.10",
+      "public_port": 554,
+      "expected_vendor": "Dahua",
+      "model": "",
+      "firmware_version": "",
+      "build_date": "",
+      "location": "Building A"
+    },
+    {
+      "asset_id": "CAM-002",
+      "public_ip": "198.51.100.20",
+      "public_port": 80,
+      "expected_vendor": "Hikvision",
+      "model": "DS-2CD2143G0",
+      "firmware_version": "",
+      "build_date": "",
+      "location": "Building B"
+    }
+  ]
+}
