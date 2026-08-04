@@ -19,16 +19,38 @@ class BannerParserTests(unittest.TestCase):
         banner = {
             "port": 80,
             "protocol": "http",
-            "server_header": "Hikvision-WebServer"
+            "server_header": (
+                "Hikvision-WebServer"
+            )
         }
 
-        result = identify_device(banner, self.fingerprints)
+        result = identify_device(
+            banner,
+            self.fingerprints
+        )
 
-        self.assertTrue(result["matched"])
-        self.assertEqual(result["vendor"], "Hikvision")
-        self.assertEqual(result["device_type"], "IP Camera")
-        self.assertTrue(result["port_match"])
-        self.assertEqual(result["confidence"], "high")
+        self.assertTrue(
+            result["matched"]
+        )
+
+        self.assertEqual(
+            result["vendor"],
+            "Hikvision"
+        )
+
+        self.assertEqual(
+            result["device_type"],
+            "IP Camera"
+        )
+
+        self.assertTrue(
+            result["port_match"]
+        )
+
+        self.assertEqual(
+            result["confidence"],
+            "high"
+        )
 
     def test_dahua_is_identified(self):
         banner = {
@@ -37,11 +59,23 @@ class BannerParserTests(unittest.TestCase):
             "auth_realm": "DahuaRtsp"
         }
 
-        result = identify_device(banner, self.fingerprints)
+        result = identify_device(
+            banner,
+            self.fingerprints
+        )
 
-        self.assertTrue(result["matched"])
-        self.assertEqual(result["vendor"], "Dahua")
-        self.assertTrue(result["port_match"])
+        self.assertTrue(
+            result["matched"]
+        )
+
+        self.assertEqual(
+            result["vendor"],
+            "Dahua"
+        )
+
+        self.assertTrue(
+            result["port_match"]
+        )
 
     def test_unknown_device_is_rejected(self):
         banner = {
@@ -50,34 +84,64 @@ class BannerParserTests(unittest.TestCase):
             "server_header": "Apache"
         }
 
-        result = identify_device(banner, self.fingerprints)
+        result = identify_device(
+            banner,
+            self.fingerprints
+        )
 
-        self.assertFalse(result["matched"])
+        self.assertFalse(
+            result["matched"]
+        )
 
     def test_correct_pattern_on_changed_port_is_identified(self):
         banner = {
             "port": 8080,
             "protocol": "http",
-            "server_header": "Hikvision-WebServer"
+            "server_header": (
+                "Hikvision-WebServer"
+            )
         }
 
-        result = identify_device(banner, self.fingerprints)
+        result = identify_device(
+            banner,
+            self.fingerprints
+        )
 
-        self.assertTrue(result["matched"])
-        self.assertEqual(result["vendor"], "Hikvision")
-        self.assertFalse(result["port_match"])
-        self.assertEqual(result["confidence"], "medium")
+        self.assertTrue(
+            result["matched"]
+        )
+
+        self.assertEqual(
+            result["vendor"],
+            "Hikvision"
+        )
+
+        self.assertFalse(
+            result["port_match"]
+        )
+
+        self.assertEqual(
+            result["confidence"],
+            "medium"
+        )
 
     def test_pattern_on_wrong_protocol_is_rejected(self):
         banner = {
             "port": 554,
             "protocol": "rtsp",
-            "data": "Server: Hikvision-WebServer"
+            "data": (
+                "Server: Hikvision-WebServer"
+            )
         }
 
-        result = identify_device(banner, self.fingerprints)
+        result = identify_device(
+            banner,
+            self.fingerprints
+        )
 
-        self.assertFalse(result["matched"])
+        self.assertFalse(
+            result["matched"]
+        )
 
     def test_hikvision_is_identified_from_raw_shodan_data(self):
         banner = {
@@ -93,51 +157,92 @@ class BannerParserTests(unittest.TestCase):
             )
         }
 
-        result = identify_device(banner, self.fingerprints)
+        result = identify_device(
+            banner,
+            self.fingerprints
+        )
 
-        self.assertTrue(result["matched"])
-        self.assertEqual(result["vendor"], "Hikvision")
+        self.assertTrue(
+            result["matched"]
+        )
+
+        self.assertEqual(
+            result["vendor"],
+            "Hikvision"
+        )
 
     def test_nested_http_server_field_is_supported(self):
         banner = {
             "port": 443,
             "protocol": "https",
             "http": {
-                "server": "Hikvision-WebServer"
+                "server": (
+                    "Hikvision-WebServer"
+                )
             }
         }
 
-        result = identify_device(banner, self.fingerprints)
-
-        self.assertTrue(result["matched"])
-        self.assertEqual(result["vendor"], "Hikvision")
-        self.assertTrue(result["port_match"])
-
-    def test_incomplete_banner_is_rejected_without_error(self):
         result = identify_device(
-            {"port": 80},
+            banner,
             self.fingerprints
         )
 
-        self.assertFalse(result["matched"])
+        self.assertTrue(
+            result["matched"]
+        )
+
+        self.assertEqual(
+            result["vendor"],
+            "Hikvision"
+        )
+
+        self.assertTrue(
+            result["port_match"]
+        )
+
+    def test_incomplete_banner_is_rejected_without_error(self):
+        banner = {
+            "port": 80
+        }
+
+        result = identify_device(
+            banner,
+            self.fingerprints
+        )
+
+        self.assertFalse(
+            result["matched"]
+        )
 
     def test_rtsp_tcp_module_is_normalized(self):
-        protocol = get_application_protocol(
-            {
-                "_shodan": {
-                    "module": "rtsp-tcp"
-                }
+        banner = {
+            "_shodan": {
+                "module": "rtsp-tcp"
             }
+        }
+
+        protocol = get_application_protocol(
+            banner
         )
 
-        self.assertEqual(protocol, "rtsp")
+        self.assertEqual(
+            protocol,
+            "rtsp"
+        )
 
     def test_https_is_normalized_to_http(self):
+        banner = {
+            "protocol": "https"
+        }
+
         protocol = get_application_protocol(
-            {"protocol": "https"}
+            banner
         )
 
-        self.assertEqual(protocol, "http")
+        self.assertEqual(
+            protocol,
+            "http"
+        )
 
     def test_axis_ftp_banner_is_identified(self):
         banner = {
@@ -199,7 +304,8 @@ class BannerParserTests(unittest.TestCase):
             "port": 21,
             "protocol": "ftp",
             "data": (
-                "220 Generic Network Camera ready."
+                "220 Generic Network "
+                "Camera ready."
             )
         }
 
@@ -234,7 +340,9 @@ class BannerParserTests(unittest.TestCase):
         banner = {
             "port": 80,
             "protocol": "http",
-            "product": "Vivotek Network Camera",
+            "product": (
+                "Vivotek Network Camera"
+            ),
             "_shodan": {
                 "module": "http"
             }
@@ -259,14 +367,23 @@ class BannerParserTests(unittest.TestCase):
             "high"
         )
 
+        self.assertEqual(
+            result["matched_pattern"],
+            "Vivotek Network Camera"
+        )
+
     def test_vivotek_raw_http_banner_is_identified(self):
         banner = {
             "port": 443,
             "protocol": "https",
+            "_shodan": {
+                "module": "https"
+            },
             "data": (
                 "HTTP/1.1 200 OK\r\n"
                 "X-Device-Vendor: "
                 "VIVOTEK INC.\r\n"
+                "Content-Type: text/html\r\n\r\n"
             )
         }
 
@@ -298,8 +415,8 @@ class BannerParserTests(unittest.TestCase):
             result["port_match"]
         )
 
-        def test_vivotek_video_server_header_is_identified(self):
-         banner = {
+    def test_vivotek_video_server_header_is_identified(self):
+        banner = {
             "port": 80,
             "protocol": "http",
             "_shodan": {
@@ -405,45 +522,6 @@ class BannerParserTests(unittest.TestCase):
             result["matched"]
         )
 
-    def test_vivotek_video_server_header_is_identified(self):
-        banner = {
-            "port": 80,
-            "protocol": "http",
-            "_shodan": {
-                "module": "http"
-            },
-            "data": (
-                "HTTP/1.1 401 Unauthorized\r\n"
-                "WWW-Authenticate: "
-                'Basic realm="ELSY_VIDEOSERVER"\r\n'
-                "Content-Type: text/html\r\n"
-                "Server: Vivotek Video Server\r\n"
-                "Connection: close\r\n\r\n"
-            )
-        }
 
-        result = identify_device(
-            banner,
-            self.fingerprints
-        )
-
-        self.assertTrue(
-            result["matched"]
-        )
-
-        self.assertEqual(
-            result["vendor"],
-            "VIVOTEK"
-        )
-
-        self.assertEqual(
-            result["confidence"],
-            "high"
-        )
-
-        self.assertEqual(
-            result["matched_pattern"],
-            "Vivotek Video Server"
-        )
 if __name__ == "__main__":
     unittest.main()

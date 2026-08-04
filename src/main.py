@@ -2,6 +2,9 @@ import argparse
 import sys
 from datetime import datetime, timezone
 from uuid import uuid4
+from src.nvd_client import (
+    load_nvd_api_key
+)
 
 from src.banner_parser import load_fingerprints
 from src.cve_checker import load_cves
@@ -267,8 +270,33 @@ def create_argument_parser():
         type=int,
         default=500,
         help=(
-            "Envanter modunda izin verilen en yüksek benzersiz public IP "
-            "sayısı. Varsayılan: 500"
+            "Envanter modunda izin verilen en yüksek "
+            "benzersiz public IP sayısı. "
+            "Varsayılan: 500"
+        )
+    )
+
+    parser.add_argument(
+        "--online-cve",
+        action="store_true",
+        help=(
+            "Yerel CVE kaydı bulunamadığında "
+            "envanterdeki vendor ve model ile "
+            "NVD API üzerinde CPE tabanlı aday "
+            "CVE araması yapar. Yalnızca envanter "
+            "modunda kullanılabilir."
+        )
+    )
+
+    parser.add_argument(
+        "--max-nvd-results",
+        type=int,
+        default=20,
+        help=(
+            "Her benzersiz vendor-model NVD "
+            "sorgusu için alınabilecek en yüksek "
+            "CVE sayısı. Varsayılan: 20, "
+            "en fazla: 100"
         )
     )
 
@@ -650,7 +678,14 @@ def run_inventory_mode(
     """
     Şirket kamera envanterini doğrular, sorgular ve raporlar.
     """
-
+    if (
+        args.max_nvd_results < 1
+        or args.max_nvd_results > 100
+    ):
+        parser.error(
+            "--max-nvd-results 1 ile 100 "
+            "arasında olmalıdır."
+        )
     if args.max_assets < 1:
         parser.error(
             "--max-assets en az 1 olmalıdır."
@@ -747,8 +782,20 @@ def run_inventory_mode(
             "Shodan API isteği gönderilmedi."
         )
 
+        if args.online_cve:
+            print(
+                "NVD API isteği gönderilmedi."
+            )
+
+            print(
+                "Gerçek çalıştırmada yerel CVE "
+                "sonucu bulunmayan vendor-model "
+                "kayıtları NVD üzerinde aranacak."
+            )
+
         print(
-            "Gerçek envanter kontrolü için --execute ekleyin."
+            "Gerçek envanter kontrolü için "
+            "--execute ekleyin."
         )
 
         return
@@ -764,6 +811,12 @@ def run_inventory_mode(
 
     try:
         api_key = load_api_key()
+
+        nvd_api_key = (
+            load_nvd_api_key()
+            if args.online_cve
+            else ""
+        )
 
         fingerprints = load_fingerprints(
             FINGERPRINT_FILE
@@ -792,9 +845,13 @@ def run_inventory_mode(
         inventory=inventory,
         api_key=api_key,
         fingerprints=fingerprints,
-        cves=cves
+        cves=cves,
+        online_cve=args.online_cve,
+        nvd_api_key=nvd_api_key,
+        max_nvd_results=(
+            args.max_nvd_results
+        )
     )
-
     reports = write_inventory_requested_reports(
         analysis,
         args.format
@@ -849,6 +906,29 @@ def run_inventory_mode(
             "candidate_cve_asset_count"
         ]
     )
+    print(
+        "- NVD kontrolü denenen kamera:",
+        summary.get(
+            "online_cve_attempted_count",
+            0
+        )
+    )
+
+    print(
+        "- Gerçek NVD API isteği:",
+        summary.get(
+            "nvd_request_count",
+            0
+        )
+    )
+
+    print(
+        "- NVD kontrol hatası:",
+        summary.get(
+            "online_cve_error_count",
+            0
+        )
+    )
 
     print(
         "- Sorgusu başarısız kamera:",
@@ -874,7 +954,11 @@ def run_vendor_mode(
     """
     Vendor, port ve ülke tabanlı genel Shodan aramasını çalıştırır.
     """
-
+    if args.online_cve:
+        parser.error(
+            "--online-cve yalnızca "
+            "--inventory ile kullanılabilir."
+        )
     try:
         queries = build_queries(
             args.vendor,
