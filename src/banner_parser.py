@@ -250,12 +250,25 @@ def score_to_confidence(score):
 
 def evaluate_fingerprint(banner, fingerprint):
     """
-    Tek fingerprinti değerlendirir. Ayırt edici
-    pattern zorunludur; port destekleyici kanıttır.
+    Tek fingerprint kaydını değerlendirir.
+
+    match_mode='any':
+        Kurallardan en az birinin eşleşmesi yeterlidir.
+
+    match_mode='all':
+        Geçerli kuralların tamamının eşleşmesi gerekir.
+
+    Port, protokol ve Shodan modülü destekleyici
+    kanıt olarak değerlendirilir.
     """
 
-    banner_protocol = get_application_protocol(banner)
-    expected_protocols = get_expected_protocols(fingerprint)
+    banner_protocol = get_application_protocol(
+        banner
+    )
+
+    expected_protocols = get_expected_protocols(
+        fingerprint
+    )
 
     protocol_match = (
         not expected_protocols
@@ -265,9 +278,13 @@ def evaluate_fingerprint(banner, fingerprint):
     if banner_protocol and not protocol_match:
         return None
 
+    valid_rules = []
     matched_rules = []
 
-    for match_rule in fingerprint.get("match_patterns", []):
+    for match_rule in fingerprint.get(
+        "match_patterns",
+        []
+    ):
         if not isinstance(match_rule, dict):
             continue
 
@@ -282,32 +299,78 @@ def evaluate_fingerprint(banner, fingerprint):
         if not rule_type or not expected_pattern:
             continue
 
+        valid_rules.append(
+            match_rule
+        )
+
         searchable_text = get_rule_searchable_text(
             banner,
             rule_type
         )
 
-        if expected_pattern.lower() in searchable_text.lower():
-            matched_rules.append(match_rule)
+        if (
+            expected_pattern.lower()
+            in searchable_text.lower()
+        ):
+            matched_rules.append(
+                match_rule
+            )
+
+    if not valid_rules:
+        return None
+
+    match_mode = str(
+        fingerprint.get(
+            "match_mode",
+            "any"
+        )
+    ).strip().lower()
+
+    if match_mode not in {
+        "any",
+        "all"
+    }:
+        match_mode = "any"
 
     if not matched_rules:
+        return None
+
+    if (
+        match_mode == "all"
+        and len(matched_rules) != len(valid_rules)
+    ):
         return None
 
     strongest_rule = max(
         matched_rules,
         key=lambda rule: CONFIDENCE_SCORES.get(
-            str(rule.get("confidence", "low")).lower(),
+            str(
+                rule.get(
+                    "confidence",
+                    "low"
+                )
+            ).lower(),
             50
         )
     )
 
     score = CONFIDENCE_SCORES.get(
-        str(strongest_rule.get("confidence", "low")).lower(),
+        str(
+            strongest_rule.get(
+                "confidence",
+                "low"
+            )
+        ).lower(),
         50
     )
 
-    expected_ports = get_expected_ports(fingerprint)
-    observed_port = banner.get("port")
+    expected_ports = get_expected_ports(
+        fingerprint
+    )
+
+    observed_port = banner.get(
+        "port"
+    )
 
     port_match = (
         not expected_ports
@@ -320,7 +383,10 @@ def evaluate_fingerprint(banner, fingerprint):
     if expected_protocols and not banner_protocol:
         score -= 10
 
-    observed_module = get_shodan_module(banner)
+    observed_module = get_shodan_module(
+        banner
+    )
+
     expected_modules = {
         str(module).strip().lower()
         for module in fingerprint.get(
@@ -336,19 +402,38 @@ def evaluate_fingerprint(banner, fingerprint):
         or observed_module in expected_modules
     )
 
-    if expected_modules and observed_module and not module_match:
+    if (
+        expected_modules
+        and observed_module
+        and not module_match
+    ):
         score -= 10
 
-    score = max(0, min(score, 100))
+    score = max(
+        0,
+        min(score, 100)
+    )
 
     return {
         "fingerprint": fingerprint,
         "score": score,
-        "confidence": score_to_confidence(score),
+        "confidence": score_to_confidence(
+            score
+        ),
         "port_match": port_match,
         "protocol_match": protocol_match,
         "module_match": module_match,
-        "matched_pattern": strongest_rule.get("pattern", "")
+        "matched_pattern": strongest_rule.get(
+            "pattern",
+            ""
+        ),
+        "matched_rule_count": len(
+            matched_rules
+        ),
+        "required_rule_count": len(
+            valid_rules
+        ),
+        "match_mode": match_mode
     }
 
 

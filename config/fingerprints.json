@@ -8,10 +8,18 @@
       "device_type": "IP Camera",
       "service": "web_management",
       "port": 80,
-      "expected_ports": [80, 443],
+      "expected_ports": [
+        80,
+        443
+      ],
       "protocol": "http",
-      "protocols": ["http"],
-      "observed_shodan_modules": ["http"],
+      "protocols": [
+        "http"
+      ],
+      "observed_shodan_modules": [
+        "http"
+      ],
+      "match_mode": "any",
       "match_patterns": [
         {
           "type": "server_header",
@@ -35,10 +43,17 @@
       "device_type": "IP Camera",
       "service": "rtsp_streaming",
       "port": 554,
-      "expected_ports": [554],
+      "expected_ports": [
+        554
+      ],
       "protocol": "rtsp",
-      "protocols": ["rtsp"],
-      "observed_shodan_modules": ["rtsp-tcp"],
+      "protocols": [
+        "rtsp"
+      ],
+      "observed_shodan_modules": [
+        "rtsp-tcp"
+      ],
+      "match_mode": "any",
       "match_patterns": [
         {
           "type": "auth_realm",
@@ -54,6 +69,96 @@
           "https://www.dahuasecurity.com/asset/upload/product/20180515/DH-TPC-BF5400-B_Operation_Manual-_20180125.pdf"
         ]
       }
+    },
+    {
+      "id": "axis_ftp_network_camera_banner",
+      "name": "Axis Network Camera FTP Banner",
+      "vendor": "Axis",
+      "device_type": "IP Camera",
+      "service": "ftp_management",
+      "port": 21,
+      "expected_ports": [
+        21
+      ],
+      "protocol": "ftp",
+      "protocols": [
+        "ftp"
+      ],
+      "observed_shodan_modules": [
+        "ftp"
+      ],
+      "match_mode": "all",
+      "match_patterns": [
+        {
+          "type": "raw_data",
+          "pattern": "AXIS",
+          "confidence": "medium"
+        },
+        {
+          "type": "raw_data",
+          "pattern": "Network Camera",
+          "confidence": "medium"
+        }
+      ],
+      "evidence": {
+        "status": "observed_banner_pattern",
+        "last_verified": "2026-08-04",
+        "notes": "The FTP banner must contain both AXIS and Network Camera. A fingerprint match identifies a candidate device, not a confirmed vulnerable model.",
+        "official_documentation_urls": [
+          "https://help.axis.com/en-us/axis-os-knowledge-base"
+        ]
+      }
+    },
+    {
+  "id": "vivotek_http_product",
+  "name": "VIVOTEK Network Camera HTTP Banner",
+  "vendor": "VIVOTEK",
+  "device_type": "IP Camera",
+  "service": "web_management",
+  "port": 80,
+  "expected_ports": [
+    80,
+    443
+  ],
+  "protocol": "http",
+  "protocols": [
+    "http"
+  ],
+  "observed_shodan_modules": [
+    "http",
+    "https"
+  ],
+  "match_mode": "any",
+  "match_patterns": [
+    {
+      "type": "server_header",
+      "pattern": "Vivotek Video Server",
+      "confidence": "high"
+    },
+    {
+      "type": "product",
+      "pattern": "Vivotek Network Camera",
+      "confidence": "high"
+    },
+    {
+      "type": "raw_data",
+      "pattern": "VIVOTEK INC.",
+      "confidence": "high"
+    },
+    {
+      "type": "raw_data",
+      "pattern": "https://*.vivotek.com",
+      "confidence": "medium"
     }
+  ],
+  "evidence": {
+    "status": "verified_real_shodan_data",
+    "last_verified": "2026-08-04",
+    "notes": "Real Shodan records exposed either the Vivotek Video Server header or a VIVOTEK domain in the HTTP Content-Security-Policy. The vendor-specific server header is high confidence. The CSP domain is medium confidence because it could theoretically appear in an intermediary web service.",
+    "official_documentation_urls": [
+      "https://www.vivotek.com/support/security"
+    ]
+  }
+  }
   ]
 }
