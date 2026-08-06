@@ -1,0 +1,131 @@
+{
+  "schema_version": "1.0",
+  "file_type": "shodan_camera_fingerprints",
+  "organization": "Example Company",
+  "description": "Şirket tarafından kullanılan kamera ürünleri için örnek Shodan fingerprint kuralları.",
+  "fingerprints": [
+    {
+      "id": "vendorx_camera_1000_http",
+      "enabled": true,
+      "vendor": "VendorX",
+      "product_family": "Network Camera",
+      "model": "Camera-1000",
+      "device_type": "IP Camera",
+      "service": {
+        "protocol": "http",
+        "ports": [
+          80,
+          8080
+        ],
+        "shodan_modules": [
+          "http",
+          "https"
+        ]
+      },
+      "discovery": {
+        "terms": [
+          "VendorX Web Server",
+          "Camera-1000"
+        ],
+        "term_mode": "any"
+      },
+      "match_policy": {
+        "minimum_score": 80,
+        "required_rule_ids": [
+          "vendor_signature"
+        ]
+      },
+      "match_rules": [
+        {
+          "id": "vendor_signature",
+          "description": "VendorX sunucu imzası banner içinde bulunmalıdır.",
+          "fields": [
+            "data",
+            "product",
+            "http.server"
+          ],
+          "operator": "contains",
+          "value": "VendorX Web Server",
+          "case_sensitive": false,
+          "score": 60
+        },
+        {
+          "id": "model_signature",
+          "description": "Model adı banner veya product alanında bulunmalıdır.",
+          "fields": [
+            "data",
+            "product"
+          ],
+          "operator": "contains",
+          "value": "Camera-1000",
+          "case_sensitive": false,
+          "score": 40
+        }
+      ],
+      "notes": "Örnek HTTP kamera fingerprint kaydıdır.",
+      "reference_urls": [
+        "https://vendor.example/products/camera-1000"
+      ]
+    },
+    {
+      "id": "vendorx_camera_2000_rtsp",
+      "enabled": true,
+      "vendor": "VendorX",
+      "product_family": "Network Camera",
+      "model": "Camera-2000",
+      "device_type": "IP Camera",
+      "service": {
+        "protocol": "rtsp",
+        "ports": [
+          554,
+          8554
+        ],
+        "shodan_modules": [
+          "rtsp",
+          "rtsp-tcp"
+        ]
+      },
+      "discovery": {
+        "terms": [
+          "VendorXRtsp",
+          "Camera-2000"
+        ],
+        "term_mode": "any"
+      },
+      "match_policy": {
+        "minimum_score": 80,
+        "required_rule_ids": [
+          "rtsp_realm"
+        ]
+      },
+      "match_rules": [
+        {
+          "id": "rtsp_realm",
+          "description": "VendorX RTSP authentication realm değeri bulunmalıdır.",
+          "fields": [
+            "data",
+            "auth_realm"
+          ],
+          "operator": "contains",
+          "value": "VendorXRtsp",
+          "case_sensitive": false,
+          "score": 60
+        },
+        {
+          "id": "rtsp_model",
+          "description": "Camera-2000 model bilgisi banner içinde bulunmalıdır.",
+          "fields": [
+            "data",
+            "product"
+          ],
+          "operator": "contains",
+          "value": "Camera-2000",
+          "case_sensitive": false,
+          "score": 40
+        }
+      ],
+      "notes": "Örnek RTSP kamera fingerprint kaydıdır.",
+      "reference_urls": []
+    }
+  ]
+}

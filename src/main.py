@@ -29,6 +29,15 @@ from src.reporter import (
 from src.shodan_client import load_api_key, search_hosts
 from src.paths import application_path
 
+from src.fingerprint_discovery import (
+    run_fingerprint_query_plan
+)
+from src.fingerprint_loader import (
+    load_fingerprint_document
+)
+from src.fingerprint_query_builder import (
+    build_fingerprint_query_plan
+)
 
 FINGERPRINT_FILE = application_path(
     "config",
@@ -189,26 +198,46 @@ def create_argument_parser():
     parser = argparse.ArgumentParser(
         prog="shodan-recon",
         description=(
-            "Shodan verilerini pasif olarak sorgulayan, cihaz fingerprint "
-            "eşleştirmesi yapan ve aday CVE raporları oluşturan IoT recon "
+            "Shodan verilerini pasif olarak "
+            "sorgulayan, cihaz fingerprint "
+            "eşleştirmesi yapan ve aday CVE "
+            "raporları oluşturan IoT recon "
             "aracı."
         )
     )
 
-    source_group = parser.add_mutually_exclusive_group(
-        required=True
+    source_group = (
+        parser.add_mutually_exclusive_group(
+            required=True
+        )
     )
 
     source_group.add_argument(
         "--vendor",
-        help="Aranacak üretici. Örnek: Dahua"
+        help=(
+            "Aranacak üretici. "
+            "Örnek: Dahua"
+        )
     )
 
     source_group.add_argument(
         "--inventory",
         help=(
-            "Public IP ve public port içeren şirket kamera JSON dosyası. "
+            "Public IP ve public port içeren "
+            "şirket kamera JSON dosyası. "
             "Örnek: company_cameras.json"
+        )
+    )
+
+    source_group.add_argument(
+        "--fingerprint-file",
+        help=(
+            "Port, protokol ve ayırt edici "
+            "banner stringleri içeren gelişmiş "
+            "fingerprint JSON dosyası. Program "
+            "bu kurallardan Shodan sorguları "
+            "üretir ve bulunan public IP "
+            "adreslerini raporlar."
         )
     )
 
@@ -216,15 +245,24 @@ def create_argument_parser():
         "--ports",
         type=parse_comma_separated_ports,
         default=[],
-        help="Virgülle ayrılmış portlar. Örnek: 80,443,554"
+        help=(
+            "Virgülle ayrılmış portlar. "
+            "Yalnızca vendor modunda "
+            "kullanılır. Örnek: 80,443,554"
+        )
     )
 
     parser.add_argument(
         "--countries",
-        type=parse_comma_separated_countries,
+        type=(
+            parse_comma_separated_countries
+        ),
         default=[],
         help=(
-            "Virgülle ayrılmış ISO alpha-2 ülke kodları. "
+            "Virgülle ayrılmış ISO alpha-2 "
+            "ülke kodları. Vendor ve "
+            "fingerprint modlarında "
+            "kullanılabilir. "
             "Örnek: TR,DE,US"
         )
     )
@@ -234,8 +272,9 @@ def create_argument_parser():
         type=int,
         default=1,
         help=(
-            "Her sorgu için alınacak sayfa sayısı. "
-            "Varsayılan: 1, en fazla: 10"
+            "Her sorgu için alınacak sayfa "
+            "sayısı. Varsayılan: 1, "
+            "en fazla: 10"
         )
     )
 
@@ -263,7 +302,8 @@ def create_argument_parser():
         "--execute",
         action="store_true",
         help=(
-            "Üretilen sorguları Shodan API üzerinde gerçekten çalıştırır."
+            "Üretilen sorguları Shodan API "
+            "üzerinde gerçekten çalıştırır."
         )
     )
 
@@ -272,7 +312,8 @@ def create_argument_parser():
         type=int,
         default=10,
         help=(
-            "Tek çalıştırmada izin verilen en yüksek genel sorgu sayısı. "
+            "Tek çalıştırmada izin verilen "
+            "en yüksek genel sorgu sayısı. "
             "Varsayılan: 10"
         )
     )
@@ -282,9 +323,9 @@ def create_argument_parser():
         type=int,
         default=500,
         help=(
-            "Envanter modunda izin verilen en yüksek "
-            "benzersiz public IP sayısı. "
-            "Varsayılan: 500"
+            "Envanter modunda izin verilen "
+            "en yüksek benzersiz public IP "
+            "sayısı. Varsayılan: 500"
         )
     )
 
@@ -295,8 +336,9 @@ def create_argument_parser():
             "Yerel CVE kaydı bulunamadığında "
             "envanterdeki vendor ve model ile "
             "NVD API üzerinde CPE tabanlı aday "
-            "CVE araması yapar. Yalnızca envanter "
-            "modunda kullanılabilir."
+            "CVE araması yapar. Şimdilik "
+            "yalnızca envanter modunda "
+            "kullanılabilir."
         )
     )
 
@@ -306,9 +348,9 @@ def create_argument_parser():
         default=20,
         help=(
             "Her benzersiz vendor-model NVD "
-            "sorgusu için alınabilecek en yüksek "
-            "CVE sayısı. Varsayılan: 20, "
-            "en fazla: 100"
+            "sorgusu için alınabilecek en "
+            "yüksek CVE sayısı. "
+            "Varsayılan: 20, en fazla: 100"
         )
     )
 
@@ -681,7 +723,69 @@ def get_searchable_inventory_ips(inventory):
     return sorted(
         searchable_ips
     )
+def _print_fingerprint_file_summary(
+    fingerprint_document,
+    query_plan
+):
+    """
+    Yüklenen gelişmiş fingerprint dosyasının
+    ve üretilen sorguların özetini gösterir.
+    """
 
+    print(
+        "Fingerprint dosyası yüklendi:\n"
+    )
+
+    print(
+        "- Organizasyon:",
+        fingerprint_document.get(
+            "organization"
+        )
+        or "belirtilmedi"
+    )
+
+    print(
+        "- Açıklama:",
+        fingerprint_document.get(
+            "description"
+        )
+        or "belirtilmedi"
+    )
+
+    print(
+        "- Toplam fingerprint:",
+        query_plan[
+            "total_fingerprint_count"
+        ]
+    )
+
+    print(
+        "- Etkin fingerprint:",
+        query_plan[
+            "enabled_fingerprint_count"
+        ]
+    )
+
+    print(
+        "- Devre dışı fingerprint:",
+        query_plan[
+            "disabled_fingerprint_count"
+        ]
+    )
+
+    print(
+        "- Üretilen ham sorgu:",
+        query_plan[
+            "generated_query_count"
+        ]
+    )
+
+    print(
+        "- Benzersiz Shodan sorgusu:",
+        query_plan[
+            "unique_query_count"
+        ]
+    )
 
 def run_inventory_mode(
     parser,
@@ -958,7 +1062,289 @@ def run_inventory_mode(
             f"- {report_name}: {report_path}"
         )
 
+def run_fingerprint_mode(
+    parser,
+    args
+):
+    """
+    Haricî fingerprint dosyasındaki port ve
+    string kurallarından Shodan sorguları
+    üretir, sonuçları doğrular ve raporlar.
+    """
 
+    if args.ports:
+        parser.error(
+            "--ports fingerprint-file "
+            "modunda kullanılamaz. Portlar "
+            "fingerprint JSON dosyasındaki "
+            "service.ports alanından okunur."
+        )
+
+    if args.online_cve:
+        parser.error(
+            "--online-cve şimdilik yalnızca "
+            "--inventory ile kullanılabilir."
+        )
+
+    try:
+        fingerprint_document = (
+            load_fingerprint_document(
+                args.fingerprint_file
+            )
+        )
+
+        query_plan = (
+            build_fingerprint_query_plan(
+                fingerprint_document,
+                countries=(
+                    args.countries
+                )
+            )
+        )
+
+    except (
+        FileNotFoundError,
+        TypeError,
+        ValueError
+    ) as error:
+        print(
+            "Fingerprint dosyası hatası: "
+            f"{error}",
+            file=sys.stderr
+        )
+
+        raise SystemExit(1) from None
+
+    _print_fingerprint_file_summary(
+        fingerprint_document,
+        query_plan
+    )
+
+    query_entries = query_plan[
+        "queries"
+    ]
+
+    queries = [
+        entry["query"]
+        for entry in query_entries
+    ]
+
+    if not queries:
+        print(
+            "\nEtkin fingerprintlerden "
+            "Shodan sorgusu üretilemedi.",
+            file=sys.stderr
+        )
+
+        raise SystemExit(1)
+
+    validate_execution_limits(
+        parser=parser,
+        queries=queries,
+        max_queries=args.max_queries,
+        pages=args.pages
+    )
+
+    print()
+
+    print_queries(
+        queries,
+        args.pages
+    )
+
+    if not args.execute:
+        print(
+            "\nÖn izleme tamamlandı."
+        )
+
+        print(
+            "Shodan API isteği gönderilmedi."
+        )
+
+        print(
+            "Fingerprint kuralları henüz "
+            "gerçek Shodan kayıtları üzerinde "
+            "değerlendirilmedi."
+        )
+
+        print(
+            "Gerçek fingerprint keşfi için "
+            "--execute ekleyin."
+        )
+
+        return
+
+    try:
+        api_key = load_api_key()
+
+        cves = load_cves(
+            CVE_FILE
+        )
+
+    except (
+        RuntimeError,
+        FileNotFoundError,
+        ValueError
+    ) as error:
+        print(
+            f"Başlatma hatası: {error}",
+            file=sys.stderr
+        )
+
+        raise SystemExit(1) from None
+
+    fingerprints = (
+        fingerprint_document[
+            "fingerprints"
+        ]
+    )
+
+    result = (
+        run_fingerprint_query_plan(
+            api_key=api_key,
+            query_plan=query_plan,
+            fingerprints=fingerprints,
+            cves=cves,
+            pages=args.pages
+        )
+    )
+
+    rows = result[
+        "rows"
+    ]
+
+    if not rows:
+        print(
+            "\nShodan sorguları tamamlandı "
+            "ancak raporlanabilecek kayıt "
+            "bulunamadı.",
+            file=sys.stderr
+        )
+
+        raise SystemExit(1)
+
+    reports = write_requested_reports(
+        rows,
+        args.format
+    )
+
+    unique_ips = {
+        str(
+            row.get(
+                "ip",
+                ""
+            )
+        ).strip()
+        for row in rows
+        if str(
+            row.get(
+                "ip",
+                ""
+            )
+        ).strip()
+    }
+
+    observed_ports = {
+        str(
+            row.get(
+                "port",
+                ""
+            )
+        ).strip()
+        for row in rows
+        if str(
+            row.get(
+                "port",
+                ""
+            )
+        ).strip()
+    }
+
+    print(
+        "\nFingerprint keşif özeti:"
+    )
+
+    print(
+        "- Başarılı sorgu:",
+        result[
+            "successful_query_count"
+        ]
+    )
+
+    print(
+        "- Başarısız sorgu:",
+        result[
+            "failed_query_count"
+        ]
+    )
+
+    print(
+        "- Alınan Shodan sayfası:",
+        result[
+            "requested_page_count"
+        ]
+    )
+
+    print(
+        "- Benzersiz rapor satırı:",
+        result[
+            "returned_count"
+        ]
+    )
+
+    print(
+        "- Bulunan benzersiz public IP:",
+        len(unique_ips)
+    )
+
+    print(
+        "- Gözlemlenen benzersiz port:",
+        len(observed_ports)
+    )
+
+    print(
+        "- Fingerprint ile doğrulanan:",
+        result[
+            "recognized_count"
+        ]
+    )
+
+    print(
+        "- Yerel doğrulamadan geçemeyen:",
+        result[
+            "rejected_count"
+        ]
+    )
+
+    print(
+        "- Aday CVE bulunan:",
+        result[
+            "candidate_cve_count"
+        ]
+    )
+
+    print(
+        "\nTeknik uyarı:"
+    )
+
+    print(
+        "Listelenen IP ve portlar Shodan "
+        "tarafından kayıtların timestamp "
+        "tarihinde gözlemlenmiştir. Bu sonuçlar "
+        "portların şu anda açık olduğunu veya "
+        "cihazların belirli bir müşteriye ait "
+        "olduğunu tek başına kanıtlamaz."
+    )
+
+    print(
+        "\nOluşturulan raporlar:"
+    )
+
+    for report_name, report_path in reports:
+        print(
+            f"- {report_name}: "
+            f"{report_path}"
+        )
 def run_vendor_mode(
     parser,
     args
@@ -1140,6 +1526,14 @@ def main():
 
     if args.inventory:
         run_inventory_mode(
+            parser,
+            args
+        )
+
+        return
+
+    if args.fingerprint_file:
+        run_fingerprint_mode(
             parser,
             args
         )

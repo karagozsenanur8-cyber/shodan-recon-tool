@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.0",
+  "file_type": "shodan_camera_fingerprints",
+  "organization": "Shodan Recon Test",
+  "description": "Gerçek Shodan verisiyle doğrulanmış Axis Network Camera FTP fingerprint kuralı.",
+  "fingerprints": [
+    {
+      "id": "axis_ftp_network_camera_banner_v2",
+      "enabled": true,
+      "vendor": "Axis",
+      "product_family": "Network Camera",
+      "model": "",
+      "device_type": "IP Camera",
+      "service": {
+        "protocol": "ftp",
+        "ports": [
+          21
+        ],
+        "shodan_modules": [
+          "ftp"
+        ]
+      },
+      "discovery": {
+        "terms": [
+          "AXIS",
+          "Network Camera"
+        ],
+        "term_mode": "all"
+      },
+      "match_policy": {
+        "minimum_score": 100,
+        "required_rule_ids": [
+          "axis_vendor_signature",
+          "network_camera_signature"
+        ]
+      },
+      "match_rules": [
+        {
+          "id": "axis_vendor_signature",
+          "description": "FTP banner içinde AXIS üretici stringi bulunmalıdır.",
+          "fields": [
+            "data",
+            "product"
+          ],
+          "operator": "contains",
+          "value": "AXIS",
+          "case_sensitive": false,
+          "score": 50
+        },
+        {
+          "id": "network_camera_signature",
+          "description": "FTP banner içinde Network Camera cihaz türü stringi bulunmalıdır.",
+          "fields": [
+            "data",
+            "product"
+          ],
+          "operator": "contains",
+          "value": "Network Camera",
+          "case_sensitive": false,
+          "score": 50
+        }
+      ],
+      "notes": "Port 21 destekleyici kanıttır. AXIS ve Network Camera stringlerinin ikisi de zorunludur. Eşleşme cihazın belirli bir müşteriye ait olduğunu veya kesin olarak zafiyetli olduğunu kanıtlamaz.",
+      "reference_urls": [
+        "https://help.axis.com/en-us/axis-os-knowledge-base"
+      ]
+    }
+  ]
+}

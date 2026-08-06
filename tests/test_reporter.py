@@ -222,6 +222,102 @@ class ReporterTests(unittest.TestCase):
                 html_text
             )
 
+    def test_fingerprint_evidence_fields_are_written(
+        self
+    ):
+        rows = self.build_rows()
 
+        rows[0].update({
+            "product_family": (
+                "Network Camera"
+            ),
+            "fingerprint_model": (
+                "Camera-1000"
+            ),
+            "observed_port": 80,
+            "expected_ports": (
+                "80 | 8080"
+            ),
+            "port_match": True,
+            "observed_protocol": (
+                "http"
+            ),
+            "expected_protocol": (
+                "http"
+            ),
+            "protocol_match": True,
+            "match_score": 100,
+            "maximum_score": 100,
+            "minimum_score": 80,
+            "score_match": True,
+            "required_rules_match": True,
+            "matched_rule_ids": (
+                "vendor_signature | "
+                "model_signature"
+            ),
+            "matched_patterns": (
+                "VendorX Web Server | "
+                "Camera-1000"
+            ),
+            "matched_fields": (
+                "data | product"
+            ),
+            "match_explanation": (
+                "Port ve iki zorunlu "
+                "string eşleşti."
+            )
+        })
+
+        with tempfile.TemporaryDirectory() as (
+            temporary_directory
+        ):
+            report_path = write_csv_report(
+                rows=rows,
+                output_directory=(
+                    temporary_directory
+                ),
+                filename=(
+                    "fingerprint_evidence.csv"
+                )
+            )
+
+            with Path(report_path).open(
+                "r",
+                encoding="utf-8-sig",
+                newline=""
+            ) as csv_file:
+                saved_row = next(
+                    csv.DictReader(
+                        csv_file,
+                        delimiter=";"
+                    )
+                )
+
+        self.assertEqual(
+            saved_row["match_score"],
+            "100"
+        )
+
+        self.assertEqual(
+            saved_row["port_match"],
+            "True"
+        )
+
+        self.assertIn(
+            "vendor_signature",
+            saved_row[
+                "matched_rule_ids"
+            ]
+        )
+
+        self.assertEqual(
+            saved_row[
+                "match_explanation"
+            ],
+            (
+                "Port ve iki zorunlu "
+                "string eşleşti."
+            )
+        )
 if __name__ == "__main__":
     unittest.main()

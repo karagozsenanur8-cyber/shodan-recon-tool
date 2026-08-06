@@ -38,7 +38,51 @@ class HTMLReporterTests(unittest.TestCase):
             path = write_html_report([], directory, "empty.html")
             text = path.read_text(encoding="utf-8")
             self.assertIn("Raporlanabilecek kayıt bulunmuyor", text)
+    def test_match_explanation_is_visible_and_escaped(
+        self
+    ):
+        self.rows[0].update({
+            "match_score": 100,
+            "maximum_score": 100,
+            "match_explanation": (
+                "Port 80 ve "
+                "<VendorX> string'i "
+                "eşleşti."
+            )
+        })
 
+        with tempfile.TemporaryDirectory() as (
+            directory
+        ):
+            path = write_html_report(
+                self.rows,
+                directory,
+                "evidence.html"
+            )
+
+            text = path.read_text(
+                encoding="utf-8"
+            )
+
+        self.assertIn(
+            "Bu kayıt neden eşleşti?",
+            text
+        )
+
+        self.assertIn(
+            "Skor: 100/100",
+            text
+        )
+
+        self.assertIn(
+            "&lt;VendorX&gt;",
+            text
+        )
+
+        self.assertNotIn(
+            "<VendorX>",
+            text
+        )
 
 if __name__ == "__main__":
     unittest.main()

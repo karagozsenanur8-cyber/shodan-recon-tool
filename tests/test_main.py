@@ -8,6 +8,7 @@ from src.main import (
     build_queries,
     main,
     remove_duplicate_rows,
+    run_fingerprint_mode,
     run_queries,
     write_requested_reports
 )
@@ -137,6 +138,288 @@ class MainCLITests(unittest.TestCase):
         mock_html.assert_called_once()
         self.assertEqual(reports[0][0], "HTML")
 
+    @patch(
+        "src.main.load_api_key"
+    )
+    @patch(
+        "src.main."
+        "build_fingerprint_query_plan"
+    )
+    @patch(
+        "src.main."
+        "load_fingerprint_document"
+    )
+    def test_fingerprint_preview_does_not_load_api_key(
+        self,
+        mock_load_document,
+        mock_build_plan,
+        mock_load_api_key
+    ):
+        mock_load_document.return_value = {
+            "organization": (
+                "Test Company"
+            ),
+            "description": (
+                "Test fingerprints"
+            ),
+            "fingerprints": [
+                {
+                    "id": "camera_one"
+                }
+            ]
+        }
 
+        mock_build_plan.return_value = {
+            "organization": (
+                "Test Company"
+            ),
+            "total_fingerprint_count": 1,
+            "enabled_fingerprint_count": 1,
+            "disabled_fingerprint_count": 0,
+            "generated_query_count": 1,
+            "unique_query_count": 1,
+            "countries": [
+                "TR"
+            ],
+            "queries": [
+                {
+                    "query": (
+                        'port:80 '
+                        '"VendorX Web Server" '
+                        "country:TR"
+                    ),
+                    "fingerprint_ids": [
+                        "camera_one"
+                    ]
+                }
+            ]
+        }
+
+        arguments = [
+            "shodan-recon",
+            "--fingerprint-file",
+            "fingerprints.json",
+            "--countries",
+            "TR"
+        ]
+
+        output = io.StringIO()
+
+        with patch(
+            "sys.argv",
+            arguments
+        ):
+            with redirect_stdout(
+                output
+            ):
+                main()
+
+        mock_load_api_key.assert_not_called()
+
+        self.assertIn(
+            "Fingerprint dosyası yüklendi",
+            output.getvalue()
+        )
+
+        self.assertIn(
+            "Shodan API isteği gönderilmedi",
+            output.getvalue()
+        )
+
+    @patch(
+        "src.main.write_requested_reports"
+    )
+    @patch(
+        "src.main.run_fingerprint_query_plan"
+    )
+    @patch(
+        "src.main.load_cves"
+    )
+    @patch(
+        "src.main.load_api_key"
+    )
+    @patch(
+        "src.main."
+        "build_fingerprint_query_plan"
+    )
+    @patch(
+        "src.main."
+        "load_fingerprint_document"
+    )
+    def test_fingerprint_execute_runs_and_reports(
+        self,
+        mock_load_document,
+        mock_build_plan,
+        mock_load_api_key,
+        mock_load_cves,
+        mock_run_plan,
+        mock_write_reports
+    ):
+        document = {
+            "organization": (
+                "Test Company"
+            ),
+            "description": "",
+            "fingerprints": [
+                {
+                    "id": "camera_one"
+                }
+            ]
+        }
+
+        plan = {
+            "organization": (
+                "Test Company"
+            ),
+            "total_fingerprint_count": 1,
+            "enabled_fingerprint_count": 1,
+            "disabled_fingerprint_count": 0,
+            "generated_query_count": 1,
+            "unique_query_count": 1,
+            "countries": [],
+            "queries": [
+                {
+                    "query": (
+                        'port:80 "VendorX"'
+                    ),
+                    "fingerprint_ids": [
+                        "camera_one"
+                    ]
+                }
+            ]
+        }
+
+        rows = [
+            {
+                "ip": "192.0.2.10",
+                "port": 80,
+                "matched": True,
+                "fingerprint_id": (
+                    "camera_one"
+                ),
+                "cve_match_status": (
+                    "none"
+                )
+            }
+        ]
+
+        mock_load_document.return_value = (
+            document
+        )
+
+        mock_build_plan.return_value = plan
+
+        mock_load_api_key.return_value = (
+            "fake-key"
+        )
+
+        mock_load_cves.return_value = []
+
+        mock_run_plan.return_value = {
+            "rows": rows,
+            "successful_query_count": 1,
+            "failed_query_count": 0,
+            "requested_page_count": 1,
+            "returned_count": 1,
+            "recognized_count": 1,
+            "rejected_count": 0,
+            "candidate_cve_count": 0
+        }
+
+        mock_write_reports.return_value = [
+            (
+                "HTML",
+                Path(
+                    "output/report.html"
+                )
+            )
+        ]
+
+        arguments = [
+            "shodan-recon",
+            "--fingerprint-file",
+            "fingerprints.json",
+            "--format",
+            "all",
+            "--execute"
+        ]
+
+        output = io.StringIO()
+
+        with patch(
+            "sys.argv",
+            arguments
+        ):
+            with redirect_stdout(
+                output
+            ):
+                main()
+
+        mock_run_plan.assert_called_once_with(
+            api_key="fake-key",
+            query_plan=plan,
+            fingerprints=(
+                document[
+                    "fingerprints"
+                ]
+            ),
+            cves=[],
+            pages=1
+        )
+
+        mock_write_reports.assert_called_once_with(
+            rows,
+            "all"
+        )
+
+        self.assertIn(
+            "Bulunan benzersiz public IP: 1",
+            output.getvalue()
+        )
+
+        self.assertIn(
+            "Fingerprint ile doğrulanan: 1",
+            output.getvalue()
+        )
+
+    def test_vendor_inventory_and_fingerprint_are_mutually_exclusive(
+        self
+    ):
+        arguments = [
+            "shodan-recon",
+            "--vendor",
+            "Dahua",
+            "--fingerprint-file",
+            "fingerprints.json"
+        ]
+
+        with patch(
+            "sys.argv",
+            arguments
+        ):
+            with self.assertRaises(
+                SystemExit
+            ):
+                main()
+
+    def test_ports_are_rejected_in_fingerprint_mode(
+        self
+    ):
+        arguments = [
+            "shodan-recon",
+            "--fingerprint-file",
+            "fingerprints.json",
+            "--ports",
+            "80"
+        ]
+
+        with patch(
+            "sys.argv",
+            arguments
+        ):
+            with self.assertRaises(
+                SystemExit
+            ):
+                main()
 if __name__ == "__main__":
     unittest.main()
