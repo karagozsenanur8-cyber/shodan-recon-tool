@@ -7,6 +7,7 @@ import requests
 from dotenv import load_dotenv
 
 from src.banner_parser import identify_device
+from src.paths import application_path
 
 
 SHODAN_API_INFO_URL = "https://api.shodan.io/api-info"
@@ -18,7 +19,11 @@ SHODAN_HOST_URL = "https://api.shodan.io/shodan/host"
 def load_api_key():
     """API anahtarını .env dosyasından okur."""
 
-    load_dotenv()
+    load_dotenv(
+    dotenv_path=application_path(
+        ".env"
+    )
+)
 
     api_key = os.getenv("SHODAN_API_KEY", "").strip()
 

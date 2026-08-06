@@ -27,11 +27,23 @@ from src.reporter import (
     write_summary_csv_report
 )
 from src.shodan_client import load_api_key, search_hosts
+from src.paths import application_path
 
 
-FINGERPRINT_FILE = "config/fingerprints.json"
-CVE_FILE = "config/cve_database.json"
-OUTPUT_DIRECTORY = "output"
+FINGERPRINT_FILE = application_path(
+    "config",
+    "fingerprints.json"
+)
+
+CVE_FILE = application_path(
+    "config",
+    "cve_database.json"
+)
+
+OUTPUT_DIRECTORY = application_path(
+    "output"
+)
+
 MAX_PAGE_LIMIT = 10
 
 

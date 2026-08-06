@@ -3,12 +3,12 @@ from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
 from string import Template
+from src.paths import application_path
 
 
-TEMPLATE_FILE = (
-    Path(__file__).resolve().parent.parent
-    / "templates"
-    / "report_template.html"
+TEMPLATE_FILE = application_path(
+    "templates",
+    "report_template.html"
 )
 
 

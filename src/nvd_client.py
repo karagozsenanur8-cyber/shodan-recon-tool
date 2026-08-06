@@ -5,6 +5,7 @@ import unicodedata
 
 import requests
 from dotenv import load_dotenv
+from src.paths import application_path
 
 
 NVD_CVE_API_URL = (
@@ -21,10 +22,15 @@ NVD_CACHE = {}
 
 def load_nvd_api_key():
     """
-    İsteğe bağlı NVD API anahtarını yükler.
+    Uygulamanın ana klasöründeki .env dosyasından
+    isteğe bağlı NVD API anahtarını yükler.
     """
 
-    load_dotenv()
+    load_dotenv(
+        dotenv_path=application_path(
+            ".env"
+        )
+    )
 
     return os.getenv(
         "NVD_API_KEY",
