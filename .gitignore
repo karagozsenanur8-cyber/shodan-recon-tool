@@ -219,3 +219,9 @@ __marimo__/
 
 # Shodan reports - may contain IP addresses
 output/
+
+# Projenin yeniden üretilebilir PyInstaller tanımı
+!shodan-recon.spec
+
+# Yerel teslim paketleri
+release/
